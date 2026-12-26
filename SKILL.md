@@ -37,9 +37,9 @@ Open this notebook in Google Colab:
 
 https://colab.research.google.com/github/mdhabib9900/Story-Video-Maker/blob/main/cloud/Story_Video_Maker_Cloud.ipynb
 
-The user signs in to Google, chooses **Runtime → Run all**, and uploads the project ZIP when prompted. The notebook clones this public skill repository into the Colab runtime, installs its dependencies in the cloud, extracts the project ZIP, then runs timing, checks and storyboard generation in the cloud. No video rendering work is performed on the user's computer.
+The user signs in to Google and runs **only the first setup/upload code cell** (click that cell's play button). Do not use Runtime → Run all, because that would also start rendering before storyboard approval. Upload the project ZIP when prompted. The notebook clones this public skill repository into the Colab runtime, installs its dependencies in the cloud, extracts the project ZIP, then runs timing, checks and storyboard generation in the cloud. No video rendering work is performed on the user's computer.
 
-The notebook displays storyboard pages before rendering. Ask the user to review them. If changes are needed, stop before the render cell, revise the project, make a new ZIP, and rerun the notebook. Do not render before the storyboard is approved unless the user explicitly says to proceed without review.
+The notebook displays storyboard pages before rendering. Ask the user to review them. If changes are needed, stop, revise the project, make a new ZIP, and rerun the first cell. Only after approval should the user run the second **Render and download** cell. Do not render before approval unless the user explicitly says to proceed without review.
 
 ## 4. Render and download in the cloud
 After the storyboard is approved, run the notebook's **Render and download** cell. It runs sound mixing, MP4 rendering and verification on the Colab machine, then downloads `video_tall.mp4` to the user's computer. The laptop only receives the finished file.
