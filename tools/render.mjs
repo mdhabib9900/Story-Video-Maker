@@ -13,7 +13,7 @@ async function open() {
   const tabs = await new Promise((resolve, reject) => http.get(`http://127.0.0.1:${port}/json`, res => { let body = ''; res.setEncoding('utf8'); res.on('data', x => body += x); res.on('end', () => { try { resolve(JSON.parse(body)); } catch (e) { reject(e); } }); }).on('error', reject));
   const tab = tabs.find(x => x.type === 'page'); if (!tab) throw new Error('Chrome did not create a page');
   const sock = new WebSocket(tab.webSocketDebuggerUrl); let messageHandler = null;
-  Object.defineProperty(sock, 'onmessage', { set: fn => { messageHandler = fn; } });
+  Object.defineProperty(sock, 'onmessage', { get: () => messageHandler, set: fn => { messageHandler = fn; } });
   sock.on('message', data => { if (messageHandler) messageHandler({ data: data.toString() }); });
   await new Promise((resolve, reject) => { sock.once('open', resolve); sock.once('error', reject); });
   let id = 0; const wait = new Map(), errs = []; sock.onmessage = e => { const m = JSON.parse(e.data); if (m.id) { const w = wait.get(m.id); wait.delete(m.id); m.error ? w[1](new Error(m.error.message)) : w[0](m.result); } else if (m.method === 'Runtime.exceptionThrown') errs.push((m.params.exceptionDetails.exception && m.params.exceptionDetails.exception.description) || m.params.exceptionDetails.text); };
