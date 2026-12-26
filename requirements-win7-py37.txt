@@ -1,0 +1,2 @@
+# Python 3.7.9 (32-bit) on Windows 7
+numpy==1.19.5
