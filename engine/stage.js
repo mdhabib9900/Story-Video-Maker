@@ -1,5 +1,5 @@
 // stage.js - reads STORY (story.js) and TIMING (timing.js) and draws any moment t of the video in either shape.
-const Q = new URLSearchParams(location.search), WIDE = Q.get('shape') === 'wide', W = WIDE ? 1920 : 1080, H = WIDE ? 1080 : 1920;
+const Q = new URLSearchParams(location.search), WIDE = Q.get('shape') === 'wide', LOW = Q.get('quality') !== 'full', W = WIDE ? (LOW ? 960 : 1920) : (LOW ? 540 : 1080), H = WIDE ? (LOW ? 540 : 1080) : (LOW ? 960 : 1920);
 const cv = document.getElementById('stage'); cv.width = W; cv.height = H; c = cv.getContext('2d');
 const OUT = ['yard', 'village', 'field', 'river', 'street', 'bazaar', 'roof', 'mosque', 'graveyard', 'school', 'station'];
 const SEATS = { chair: 118, stool: 90, bench: 112, sofa: 118, bed: 132, cot: 112, rickshaw: 118 };
