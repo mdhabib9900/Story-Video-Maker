@@ -7,7 +7,7 @@
   python3 video.py board PROJECT [--shape wide]        contact sheets of every row
   python3 video.py still PROJECT --row 4,9 | --t 12.5  full-size pictures
   python3 video.py sound PROJECT [--music file]        music + effects + voice
-  python3 video.py render PROJECT [--shape wide]       the finished video (tall = 1080x1920, wide = 1920x1080)
+  python3 video.py render PROJECT [--shape wide]       the finished video (low default: tall = 540x960, wide = 960x540)
   python3 video.py verify PROJECT [--shape wide]       measure the finished file and make a sheet from it"""
 import argparse, json, pathlib, random, re, shutil, subprocess, sys
 
@@ -42,7 +42,7 @@ def doctor(_):
         ok &= bool(good)
         print(('ok      ' if good else 'MISSING ') + name + ('' if good else '  ->  ' + fix))
     v = subprocess.run(['node', '-v'], capture_output=True, text=True).stdout.strip() if shutil.which('node') else ''
-    say(v and int(v[1:].split('.')[0]) >= 12, 'Node.js 22 or newer ' + v, 'https://nodejs.org')
+    say(v and int(v[1:].split('.')[0]) >= 12, 'Node.js 12 or newer ' + v, 'https://nodejs.org')
     for t in ('ffmpeg', 'ffprobe'):
         say(shutil.which(t), t, 'macOS: brew install ffmpeg | Windows: winget install ffmpeg | Linux: apt install ffmpeg')
     try:
