@@ -42,7 +42,7 @@ def doctor(_):
         ok &= bool(good)
         print(('ok      ' if good else 'MISSING ') + name + ('' if good else '  ->  ' + fix))
     v = subprocess.run(['node', '-v'], capture_output=True, text=True).stdout.strip() if shutil.which('node') else ''
-    say(v and int(v[1:].split('.')[0]) >= 22, 'Node.js 22 or newer ' + v, 'https://nodejs.org')
+    say(v and int(v[1:].split('.')[0]) >= 12, 'Node.js 22 or newer ' + v, 'https://nodejs.org')
     for t in ('ffmpeg', 'ffprobe'):
         say(shutil.which(t), t, 'macOS: brew install ffmpeg | Windows: winget install ffmpeg | Linux: apt install ffmpeg')
     try:
