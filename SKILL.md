@@ -1,62 +1,102 @@
 ---
 name: story-video-maker
-description: Turn a finished story script plus its finished voiceover into a 2D cartoon story video with moving characters, places, speech bubbles, smooth camera, music and small sound effects. All heavy video processing runs in Google Colab cloud, not on the user's computer. Makes a vertical 9:16 video for Facebook first, then offers a 16:9 video for YouTube. Use when someone gives a script and a voiceover and wants a story video, wants a change in a video made with this skill, or wants to set this skill up.
+description: Create 2D cartoon story videos from a finished script and voiceover on an older Windows 7 32-bit computer using Node.js 12 and low-memory rendering.
 ---
 
-# Story Video Maker — Cloud Rendering
+# Story Video Maker — Windows 7 / Node.js 12 Edition
 
-Input: **a script and its voiceover**. Output: **a rendered MP4**.
+Input: a finished story script and its matching voiceover. Output: MP4.
 
-**Important: render in the cloud, never on the user's computer.** The user's computer is only for receiving the script/voice files, preparing the lightweight project files, and uploading a ZIP to Google Colab. Timing analysis, browser drawing, storyboard generation, sound mixing, FFmpeg encoding, and video verification must run in Colab. Never run `doctor`, `time`, `check`, `board`, `sound`, `render`, or `verify` locally. Do not install Node, Chrome, FFmpeg, NumPy, or other heavy dependencies on the user's computer.
-
-Talk to the user in their own language, short and plain. Run lightweight file preparation yourself when possible. Explain that Colab is the cloud computer and that the user may need to sign in to Google and start a free runtime. Never promise unlimited/free availability: Colab free sessions have quotas, idle timeouts and resource limits.
+This edition is designed for older computers, including Windows 7 32-bit and 2 GB RAM. It uses Node.js 12, Python 3.7 (32-bit), a compatible Chrome/Chromium browser, FFmpeg, one rendering worker, 12 FPS and a 540x960 (vertical) or 960x540 (wide) working canvas by default. The laptop will do the rendering, so long videos may take a long time. Never claim that the machine can render quickly or that every project will fit in 2 GB RAM.
 
 ## What this skill does not do
-It only makes videos. It does not write scripts, make voices, or make thumbnails, cover pictures, titles, descriptions or hashtags. If the user asks for one of these, say in one line that this skill only makes the video, and carry on.
+It makes the cartoon video only. It does not write the story script, generate voiceovers, thumbnails, cover images, titles, descriptions or hashtags.
 
-## 1. Ask for both files first ⛔
-Before any other work you need:
-1. the **script** (pasted text, .txt, .md or .docx)
-2. the **voiceover** of that script (mp3, wav, m4a)
+## 1. Ask for both input files
+Require:
+1. Finished script (.txt or .md preferred; .docx is not supported by the basic project creator).
+2. Matching voiceover (.mp3, .wav or .m4a).
 
-If one is missing, ask for it and stop. Do not write a script yourself, do not record or generate a voice, and do not start drawing from the script alone. Suggested words: "ভিডিও বানাতে ২টা জিনিস লাগবে: স্ক্রিপ্ট আর ভয়েসওভার। ২টাই দেন।"
+If either is missing, ask for it and stop. Do not invent a script or voice.
 
-You may ask whether they want their page name as a small watermark. With no answer, leave it out. Never invent a name.
+## 2. Check the computer once
+Supported baseline:
+- Windows 7 SP1, 32-bit.
+- Node.js 12.22.12 (32-bit).
+- Python 3.7.9 (32-bit).
+- Google Chrome 109 (last Windows 7 compatible Chrome) or a compatible Chromium build.
+- FFmpeg and FFprobe available on PATH.
+- At least 2 GB RAM; close other programs before rendering.
 
-## 2. Prepare the project on the user's computer (lightweight only)
-The project preparation step uses only Python's standard library and copies the supplied files. Do not run the local rendering pipeline.
+Install Node dependencies from the repository root:
+```bat
+npm install --production
+```
 
-    python tools/video.py new <folder> --script script.txt --voice voice.mp3
+Install Python dependency:
+```bat
+py -3.7-32 -m pip install -r requirements-win7-py37.txt
+```
+If the Python launcher does not support -3.7-32, use the exact 32-bit Python executable:
+```bat
+python -m pip install numpy==1.19.5
+```
 
-Write the scenes in `story.js` and any story-specific drawings in `extra.js`. Read `references/scene-guide.md` and `references/visual-rules.md` before writing. Keep every spoken word in the `say` fields, in order, unchanged. One row = one sentence or clause, about 2–6 seconds. The user’s laptop must not render preview images or video.
+Do not upgrade Node or Python to a version that no longer supports Windows 7. Do not install large speech-to-text models on this computer. Optional speech recognition is not required; timing can use pauses in the voiceover.
 
-When the project is ready, create a ZIP containing the **contents** of the project folder (the ZIP should contain `story.js`, `extra.js`, script/voice files, etc.; avoid an extra enclosing folder if possible). Use the operating system's built-in ZIP feature; do not install an archiver. The ZIP contains the user's voice recording, so warn them to upload it only to their own Google account/Colab session and not to a public repository or public link.
+## 3. Create a project (lightweight)
+Use:
+```bat
+python tools/video.py new MyStory --script script.txt --voice voice.mp3
+```
+The project creator copies the inputs and creates story.js, extra.js and timing.js. Write the scenes in story.js and story-specific drawings in extra.js. Read references/scene-guide.md and references/visual-rules.md first. Keep every spoken word in say fields in the original order and unchanged. Use one row per sentence or short clause, usually 2–6 seconds.
 
-## 3. Open the cloud notebook
-Open this notebook in Google Colab:
+The ZIP/Colab path is not used by this edition. Keep all project files on the computer.
 
-https://colab.research.google.com/github/mdhabib9900/Story-Video-Maker/blob/main/cloud/Story_Video_Maker_Cloud.ipynb
+## 4. Time, check and storyboard
+Run one command at a time:
+```bat
+python tools/video.py time MyStory --method pauses
+python tools/video.py check MyStory
+python tools/video.py board MyStory
+```
+Open the generated board images under MyStory\out and review them before rendering. If a command fails, stop and fix the reported issue; do not continue blindly.
 
-The user signs in to Google and runs **only the first setup/upload code cell** (click that cell's play button). Do not use Runtime → Run all, because that would also start rendering before storyboard approval. Upload the project ZIP when prompted. The notebook clones this public skill repository into the Colab runtime, installs its dependencies in the cloud, extracts the project ZIP, then runs timing, checks and storyboard generation in the cloud. No video rendering work is performed on the user's computer.
+## 5. Render using low-memory defaults
+Close browsers and other applications first. Connect the laptop to power. Run:
+```bat
+python tools/video.py sound MyStory
+python tools/video.py render MyStory --shape tall
+python tools/video.py verify MyStory --shape tall
+```
+The renderer defaults to 12 FPS, a low-resolution canvas, one job, one FFmpeg thread and ultrafast encoding. It may take a long time. Do not run multiple render jobs at once.
 
-The notebook displays storyboard pages before rendering. Ask the user to review them. If changes are needed, stop, revise the project, make a new ZIP, and rerun the first cell. Only after approval should the user run the second **Render and download** cell. Do not render before approval unless the user explicitly says to proceed without review.
+For a higher-quality render only if the user explicitly requests it and the computer has enough memory:
+```bat
+set STORY_QUALITY=full
+set STORY_FPS=24
+python tools/video.py render MyStory --shape tall --jobs 1
+```
+This can fail or become extremely slow on 2 GB RAM. Afterward, remove the environment variables with `set STORY_QUALITY=` and `set STORY_FPS=`.
 
-## 4. Render and download in the cloud
-After the storyboard is approved, run the notebook's **Render and download** cell. It runs sound mixing, MP4 rendering and verification on the Colab machine, then downloads `video_tall.mp4` to the user's computer. The laptop only receives the finished file.
+Output: MyStory\out\video_tall.mp4. Wide output is optional and must only be made if the user asks:
+```bat
+python tools/video.py render MyStory --shape wide --jobs 1
+python tools/video.py verify MyStory --shape wide
+```
 
-If Colab disconnects or runs out of memory, explain the failure honestly. Suggest restarting the runtime and retrying; if the project is too long, render shorter sections rather than silently switching to local rendering.
+## 6. Troubleshooting and honesty
+- "Cannot find package ws": from repository root run npm install --production.
+- "Chrome not found": install/use a Windows 7-compatible Chrome/Chromium and set CHROME_PATH to its chrome.exe if needed.
+- "ffmpeg not found": install a Windows 7-compatible FFmpeg build and add its bin folder to PATH.
+- Out of memory / Chrome closes: restart the computer, close other applications, render shorter story sections; never silently switch to cloud.
+- If a dependency cannot be installed on 32-bit Windows 7, report the exact blocker. Do not claim compatibility is verified.
 
-## 5. Ask about YouTube ⛔
-After the 9:16 video is delivered, ask: **"YouTube-এর জন্য 16:9 ভিডিওও বানাব?"**
-- No: finished.
-- Yes: rerun the cloud notebook with `SHAPE = "wide"` in its configuration cell, review the wide storyboard, then run the render cell to produce `video_wide.mp4` (1920×1080).
-Never make the 16:9 version without a yes.
-
-## Changes later
-Update the project files locally (lightweight text edits only), ZIP the project again, and rerun the cloud notebook. Never rerender on the user's laptop.
+## Safety and privacy
+Never put scripts, voice files, personal names, page names, passwords or keys in the public GitHub repository. Voice recordings may contain private information; keep them local unless the user explicitly chooses another destination.
 
 ## Rules
-- Never put voice files, scripts, personal names, page names, passwords or keys in this public GitHub repository.
-- Do not ask the user to create a GitHub token or paste credentials into the notebook.
-- Do not save names, page names, passwords or keys except the watermark they explicitly requested.
-- Tell the user honestly what is done, what was not checked and what went wrong.
+- Talk to the user in their language, simply.
+- Do not run the render pipeline before the script and voiceover are supplied.
+- Never run parallel renders on a low-memory machine.
+- Tell the user what has been tested and what remains unverified.
