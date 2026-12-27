@@ -126,3 +126,14 @@ Never overwrite user source assets, delete project content, upload private scrip
 - Add tests for every renderer limit or routing change. Run tests and inspect the changed files after editing.
 - Update this file with each change, its exact commit, status (PASS / FAIL / PARTIAL / UNVERIFIED), evidence, and remaining risks.
 - Never describe a source edit as a successful hardware test.
+
+## Latest source-change ledger (2026-12-28)
+
+- `SKILL.md` — hardware-aware inspection, English resolution selection, 8 supported tiers, mandatory guardrail-file reading. Commits: `eaeb44e2a80970bb078d8b462e204f6be21b8ea1`, `78df6bd0dad53a629ca9a5350a9de92d6344c708`.
+- `tools/video.py` — read-only diagnostics for OS/architecture, physical RAM, CPU, Python, Node architecture, FFmpeg/FFprobe and workspace-drive free space. Commit: `2fb33fb84e39da7006df4947c08bfa11248bed80`.
+- `engine/stage.js` — stage canvas minimum lowered to 240 pixels so 240p portrait width is not silently enlarged. Commit: `d669b3fa2be7b07752b32239a7a81f4480872744`.
+- `README-WINDOWS7.md` — documents hardware-aware options and this guardrail file. Commit: `7e5af09bf715a8ae81a410200a8a3203174bfde1`.
+- This ledger was first added in commit `cf584d23378cb8d656253a956d622cf8d1f14036`.
+
+Status: **PARTIAL / UNVERIFIED**. Source edits are committed and source consistency was reviewed. Automated tests, the actual NexAgentAI build, and real laptop rendering have not been run. The 1440p tier is experimental and must not be recommended on low-memory or 32-bit systems.
+
