@@ -178,9 +178,23 @@ def check(args):
 def concat(args):
     out = args.project / 'out'
     out.mkdir(parents=True, exist_ok=True)
+    expected = args.expected_segments
+    if expected is None or expected < 1 or expected > 999:
+        raise SystemExit('Pass --expected-segments with the exact number of sequential render segments (1-999).')
     segments = sorted(glob.glob(str(out / 'segment-[0-9][0-9][0-9].mp4')))
     if not segments:
         raise SystemExit('No segment-NNN.mp4 files found in ' + str(out))
+    found_ids = [int(pathlib.Path(p).stem.split('-')[1]) for p in segments]
+    expected_ids = list(range(1, expected + 1))
+    missing = [str(i).zfill(3) for i in expected_ids if i not in found_ids]
+    extra = [str(i).zfill(3) for i in found_ids if i not in expected_ids]
+    if missing or extra or len(found_ids) != expected:
+        details = []
+        if missing:
+            details.append('missing: ' + ', '.join(missing))
+        if extra:
+            details.append('unexpected: ' + ', '.join(extra))
+        raise SystemExit('Refusing to concatenate incomplete/out-of-range segments (' + '; '.join(details) + '). Expected exactly ' + str(expected) + ' segments.')
     list_file = out / 'segments.txt'
     lines = []
     for p in segments:
@@ -212,6 +226,10 @@ def verify(args):
     target = args.project / 'out' / 'final.mp4'
     if not target.is_file():
         raise SystemExit('Final MP4 not found: ' + str(target))
+    if args.width is None or args.height is None:
+        raise SystemExit('Pass --width and --height with the exact user-selected output dimensions.')
+    if args.width < 2 or args.height < 2 or args.width % 2 or args.height % 2:
+        raise SystemExit('Expected width and height must be positive even numbers.')
     raw = run(['ffprobe', '-v', 'error', '-show_entries',
                'stream=codec_type,width,height,duration:format=duration',
                '-of', 'json', str(target)])
@@ -223,6 +241,11 @@ def verify(args):
         raise SystemExit('Final file has no video stream.')
     if not audio:
         raise SystemExit('Final file has no audio stream.')
+    actual = (int(video.get('width') or 0), int(video.get('height') or 0))
+    expected = (args.width, args.height)
+    if actual != expected:
+        raise SystemExit('Final MP4 dimensions mismatch: expected %sx%s, got %sx%s.' %
+                         (expected[0], expected[1], actual[0], actual[1]))
     print('Verified:', target)
     print('Video:', video.get('width'), 'x', video.get('height'), 'duration', video.get('duration', '?'))
     print('Audio duration:', audio.get('duration', '?'))
@@ -238,6 +261,9 @@ def main():
     ap.add_argument('--method', choices=['pauses'], default='pauses')
     ap.add_argument('--music')
     ap.add_argument('--music-gain', type=float, default=0.12)
+    ap.add_argument('--expected-segments', type=int)
+    ap.add_argument('--width', type=int)
+    ap.add_argument('--height', type=int)
     args = ap.parse_args()
     if args.step == 'doctor':
         doctor(args)
