@@ -17,7 +17,7 @@ def mux(video, voice, output, music=None, music_gain=0.12):
             raise RuntimeError('FFprobe could not measure ' + str(path))
         return float(p.stdout.strip())
     video_seconds, voice_seconds = duration(video), duration(voice)
-    if abs(video_seconds - voice_seconds) > 1.5:
+    if abs(video_seconds - voice_seconds) > 0.25:
         raise RuntimeError('Voiceover/video duration mismatch: video %.2fs, voice %.2fs. Do not auto-trim; correct the segment timeline first.' % (video_seconds, voice_seconds))
     cmd = ['ffmpeg', '-y', '-i', str(video), '-i', str(voice)]
     if music:

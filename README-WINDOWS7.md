@@ -34,3 +34,11 @@ The render, board, and still CLI commands are intentionally disabled because the
 ## Limits
 
 Two GB RAM is very limited. Close other programs, connect power, render sequentially at 540x960/12 FPS, and use short segments. Longer renders may be slow or fail from memory pressure. Never claim success unless the final MP4 is present and FFprobe confirms both audio and video streams.
+
+
+## Verification status
+
+- Repository/source wiring reviewed for the local in-app rendering flow.
+- Automated execution and real Windows 7 32-bit / 2 GB RAM rendering have **not** been run in this development environment.
+- Do not treat the new local pipeline as hardware-verified until `doctor`, a 5-second preview, a short full render, audio mux, and FFprobe verification succeed on the target laptop.
+- No claim is made that long stories will render quickly or fit in available memory.
