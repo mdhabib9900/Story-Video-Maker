@@ -54,14 +54,16 @@ def doctor(_):
         raise SystemExit('Python 3.7 or newer is required; on this Win7 PC use Python 3.7.9 32-bit.')
     if not shutil.which('node'):
         raise SystemExit('Node.js helper runtime is missing. Use Node.js 12.22.x 32-bit on Windows 7.')
-    print('Node:', run(['node', '--version']))
+    node_version = run(['node', '--version'])
+    print('Node:', node_version)
+    print('Node.js 12.x and 16.x are supported for helper scripts.')
     for exe in ('ffmpeg', 'ffprobe'):
         if not shutil.which(exe):
             raise SystemExit(exe + ' is missing from PATH.')
         print(exe + ': found')
     print('No NumPy, npm packages, standalone Chrome, or cloud runtime is required.')
     print('Video rendering: NexAgentAI built-in make_motion_video tool (Electron BrowserWindow).')
-    print('Target profile: 540x960, 12 FPS, one render at a time.')
+    print('Resolution options: 360x640, 480x854, 540x960, 720x1280, and 1080x1920; use the resolution selected in NexAgentAI.')
 
 
 def create_project(args):

@@ -7,7 +7,7 @@ description: "[OPT-IN] Create 2D cartoon story videos locally on Windows 7 32-bi
 
 **Opt-in only.** Use this skill only when story-video-maker is enabled in NexAgentAI Settings AND the user explicitly asks to use Story-Video-Maker / this skill. If either condition is false, ignore this skill and follow NexAgentAI's normal video-generation behavior. Never hijack an ordinary video request.
 
-Input: a finished story script and its matching voiceover. Output: a locally rendered MP4.
+Input: a finished story script and its matching voiceover. Before creating render pages or starting any preview, ask the user to choose a resolution and WAIT for their reply/Submit. Offer exactly these portrait choices: 360p (360x640), 480p (480x854), 540p (540x960), 720p HD (720x1280), and 1080p Full HD (1080x1920). Recommend 540p for the 2 GB RAM laptop. Clearly warn that 720p and especially 1080p may be very slow or fail from memory pressure, but honor the user's explicit selection. Never silently change resolution. Output: a locally rendered MP4 at exactly the selected resolution.
 
 ## Hardware and runtime contract
 
@@ -19,7 +19,7 @@ Target computer: Windows 7 SP1 32-bit, 2 GB RAM.
 - FFmpeg and FFprobe must be available on PATH.
 - No standalone Chrome/Edge, Selenium, ChromeDriver, Puppeteer, Playwright, NumPy, Whisper model, npm install, or cloud service is required.
 - Never use Google Colab or upload the script, voice, or project to a cloud renderer.
-- Use one render at a time, 540x960 portrait (or 960x540 only when requested), 12 FPS, one BrowserWindow and one FFmpeg process. Keep other apps closed and connect the laptop to power.
+- Use one render at a time, one BrowserWindow and one FFmpeg process. Use the resolution the user selected: 360x640, 480x854, 540x960, 720x1280, or 1080x1920. Use 12 FPS for 360p/480p/540p, 10 FPS for 720p, and 8 FPS for 1080p to reduce load. Keep other apps closed and connect the laptop to power.
 - make_motion_video renders at most 120 seconds per call. Split longer videos into sequential segments of at most 120 seconds, then concatenate them with FFmpeg. Do not run segments in parallel.
 - This machine may render slowly. Shorten the story or render in smaller segments if memory becomes low. Never promise a fixed render time or claim a render succeeded until the MP4 exists and verifies.
 
@@ -84,7 +84,8 @@ It loads the engine scripts followed by the project's extra.js, story.js, timing
 
 For each segment, create another copy of the render page and set:
 - window.STORY_CONFIG.shape to tall (default) or wide only if requested.
-- window.STORY_CONFIG.quality to low.
+- window.STORY_CONFIG.width and height to the exact selected output dimensions. For landscape, swap the selected portrait width and height.
+- window.STORY_CONFIG.quality to low for 360p/480p/540p, or full for 720p/1080p.
 - window.STORY_OFFSET to the segment's start time in seconds.
 
 Example: segment 1 offset 0; segment 2 offset 120; segment 3 offset 240. The page must expose window.__setTime(t); the supplied stage.js does this.
@@ -93,12 +94,12 @@ Do not use tools/render.mjs, video.py render, board, or still. Those legacy brow
 
 ## Step 5 — preview, render and join
 
-First make a short preview (about 3–5 seconds) with make_motion_video using:
+First make a short preview (about 3–5 seconds) with make_motion_video using the user's chosen output settings:
 - path: MyStory/render-001.html
 - duration_sec: 5
-- fps: 12
-- width: 540
-- height: 960
+- fps: 12 for up to 540p, 10 for 720p, or 8 for 1080p
+- width: the exact selected width
+- height: the exact selected height
 - out: MyStory/out/preview.mp4
 
 Review the preview in NexAgentAI's Preview tab. Fix scene problems before the full render.
@@ -106,9 +107,9 @@ Review the preview in NexAgentAI's Preview tab. Fix scene problems before the fu
 Get the total duration from MyStory/timing.js (window.TIMING.dur). Divide it into sequential chunks no longer than 120 seconds. For every chunk, create a render page with its correct STORY_OFFSET, then call make_motion_video once:
 - path: the matching MyStory/render-NNN.html
 - duration_sec: that chunk's exact duration
-- fps: 12
-- width: 540
-- height: 960
+- fps: the FPS assigned to the selected resolution
+- width: the exact selected width
+- height: the exact selected height
 - out: MyStory/out/segment-NNN.mp4
 
 Wait for each call to finish and verify its output before starting the next segment. Never issue parallel render calls.
@@ -133,7 +134,7 @@ Confirm that the final file contains both video and audio, has the expected port
 ## Failure handling
 
 - If the built-in make_motion_video tool is unavailable, stop and report that NexAgentAI must be updated; never fall back to launching system Chrome.
-- If the BrowserWindow crashes or memory is exhausted, stop the render, close other programs, and retry a shorter segment at 12 FPS and 540x960. Do not lower quality silently.
+- If the BrowserWindow crashes or memory is exhausted, stop the render, close other programs, and ask the user before retrying at a lower resolution or FPS. Do not lower quality or resolution silently.
 - If FFmpeg exits non-zero, show the relevant error and do not claim an MP4 exists.
 - If a segment is missing, do not concatenate.
 - If the audio is shorter/longer than the rendered timeline, report the measured durations and ask before changing or trimming user audio.

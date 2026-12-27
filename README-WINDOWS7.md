@@ -1,14 +1,14 @@
 # Story Video Maker — Windows 7 32-bit local edition
 
-This branch is designed for the user's Acer laptop: Windows 7 SP1 32-bit, 2 GB RAM, Node.js 12 helper runtime, Python 3.7.9 32-bit, and FFmpeg.
+This branch is designed for the user's Acer laptop: Windows 7 SP1 32-bit, 2 GB RAM, Node.js 12 or 16 helper runtime, Python 3.7.9 32-bit, and FFmpeg.
 
 ## Rendering architecture
 
 - The skill is installed globally by NexAgentAI from a complete folder or ZIP.
 - When the skill is loaded for use, NexAgentAI materializes its supporting files in the current workspace at .nexagent/runtime-skills/story-video-maker/.
 - Video frames are rendered locally by NexAgentAI's embedded Electron BrowserWindow through make_motion_video; no standalone Chrome/Edge is started.
-- NexAgentAI's app embeds Node 16 internally. Do not install standalone Node 16 on Windows 7. The helper scripts remain Node 12 compatible.
-- 540x960, 12 FPS, one render at a time; each make_motion_video call is limited to 120 seconds. Longer projects are rendered in sequential segments and joined with FFmpeg.
+- NexAgentAI's app embeds Node 16 internally. If standalone Node.js 16 is already installed and works on this laptop, helper scripts can use it; Node.js 12.22.x remains supported.
+- Before rendering, the agent asks for 360p (360x640), 480p (480x854), 540p (540x960), 720p HD (720x1280), or 1080p Full HD (1080x1920). 540p is recommended for 2 GB RAM; 720p/1080p may be slow or fail. FPS: 12 up to 540p, 10 at 720p, 8 at 1080p. The selected dimensions apply to preview and every segment. One render at a time; each make_motion_video call is limited to 120 seconds. Longer projects are rendered in sequential segments and joined with FFmpeg.
 - No Colab, NumPy, npm dependencies, Whisper model, ChromeDriver, Selenium, Puppeteer, or Playwright.
 
 ## Setup
