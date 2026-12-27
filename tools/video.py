@@ -91,7 +91,7 @@ def doctor(_):
     if sys.version_info < (3, 7):
         raise SystemExit('Python 3.7 or newer is required; on this Win7 PC use Python 3.7.9 32-bit.')
     if not shutil.which('node'):
-        raise SystemExit('Node.js helper runtime is missing. Use a compatible Node.js 12.22.x or 16.x helper runtime.')
+        raise SystemExit('Node.js helper runtime is missing. On Windows 7 use Node.js 12.22.x; use Node.js 16 only on a supported operating system.')
     node_version = run(['node', '--version'])
     try:
         node_arch = run(['node', '-p', 'process.arch'])
