@@ -1,2 +1,1 @@
-# Python 3.7.9 (32-bit) on Windows 7
-numpy==1.19.5
+# Deprecated: this local edition uses Python 3.8 and the standard library only. No pip packages are required.

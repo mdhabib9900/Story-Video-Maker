@@ -1,5 +1,5 @@
 // stage.js - reads STORY (story.js) and TIMING (timing.js) and draws any moment t of the video in either shape.
-const Q = new URLSearchParams(location.search), WIDE = Q.get('shape') === 'wide', LOW = Q.get('quality') !== 'full', W = WIDE ? (LOW ? 960 : 1920) : (LOW ? 540 : 1080), H = WIDE ? (LOW ? 540 : 1080) : (LOW ? 960 : 1920);
+const Q = new URLSearchParams(location.search), CFG = window.STORY_CONFIG || {}, WIDE = (CFG.shape || Q.get('shape')) === 'wide', LOW = (CFG.quality || Q.get('quality')) !== 'full', W = WIDE ? (LOW ? 960 : 1920) : (LOW ? 540 : 1080), H = WIDE ? (LOW ? 540 : 1080) : (LOW ? 960 : 1920);
 const cv = document.getElementById('stage'); cv.width = W; cv.height = H; c = cv.getContext('2d');
 const OUT = ['yard', 'village', 'field', 'river', 'street', 'bazaar', 'roof', 'mosque', 'graveyard', 'school', 'station'];
 const SEATS = { chair: 118, stool: 90, bench: 112, sofa: 118, bed: 132, cot: 112, rickshaw: 118 };
@@ -110,5 +110,7 @@ function audit() {
 }
 // everything the sound tool needs
 function soundCues() { const E = []; ROWS.forEach(R => { for (const f of R.sfx || []) E.push({ n: f.n, t: cue(R, f.on, 1), g: f.g || 1, d: f.d }); for (const b of [].concat(R.bubble || [])) E.push({ n: 'pop', t: cue(R, b.on, 1), g: .5 }); for (const o of R.people) if (o.enter || o.to != null || o.exit) E.push({ n: 'steps', t: cue(R, o.on, 1), d: Math.min(2.6, R.end - cue(R, o.on, 1)), g: .6, run: !!o.run }); if (R.fresh) { let e = R.end; for (let j = R.i + 1; ROWS[j] && !ROWS[j].fresh; j++) e = ROWS[j].end; const out = OUT.includes(R.set), am = R.amb || (R.time === 'rain' ? 'rain' : out && R.time === 'night' ? 'crickets' : ['street', 'station', 'bus'].includes(R.set) ? 'road' : R.set === 'river' ? 'water' : out ? 'birds' : null); if (am && am !== 'none') E.push({ n: am, t: R.s, d: e - R.s, bed: true, g: 1 }); } }); return { dur: DUR, cues: E, music: (STORY.music || [{ row: 1, mood: 'warm' }]).map(m => ({ t: ROWS[(m.row || 1) - 1].s, mood: m.mood })) }; }
-window.ready = (async () => { try { await Promise.race([Promise.all([500, 600, 700].map(w => document.fonts.load(`${w} 40px "Baloo Da 2"`, 'কখগ ১২৩ abc'))), new Promise(r => setTimeout(r, 9000))]); } catch (e) {} build(); return { dur: DUR, rows: ROWS.map(r => ({ s: r.s, end: r.end, say: r.say })), w: W, h: H, font: document.fonts.check('700 40px "Baloo Da 2"', 'ক') }; })();
-window.grab = (t, q = .92) => { frame(t); return cv.toDataURL('image/jpeg', q); };
+try { build(); } catch (e) { window.__storyError = String(e && e.message || e); throw e; }
+window.ready = Promise.resolve({ dur: DUR, rows: ROWS.map(r => ({ s: r.s, end: r.end, say: r.say })), w: W, h: H });
+window.__setTime = function (t) { frame((Number(window.STORY_OFFSET) || 0) + Number(t || 0)); return true; };
+window.grab = (t, q = .92) => { frame((Number(window.STORY_OFFSET) || 0) + t); return cv.toDataURL('image/jpeg', q); };

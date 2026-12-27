@@ -1,9 +1,6 @@
 {
   "name": "story-video-maker-local",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
-  "description": "Node.js 12-compatible Chrome DevTools bridge for Story Video Maker",
-  "dependencies": {
-    "ws": "7.5.10"
-  }
+  "description": "NexAgentAI in-app browser renderer; no external Node dependencies."
 }

@@ -1,156 +1,130 @@
-"""Find when each row and word of the story is spoken. Everything runs on this computer: no account, no key.
-1. If a speech-to-text tool is installed (faster-whisper, openai-whisper or whisper-cli) its rough text is matched to the script.
-2. Otherwise (or if the match is poor) the timing comes from the pauses in the recording."""
-import difflib, json, os, re, shutil, subprocess, sys, unicodedata
-import numpy as np
-
-SR = 16000
-PLAIN = lambda s: ''.join(ch for ch in unicodedata.normalize('NFC', s).lower() if unicodedata.category(ch)[0] in 'LMN')
+"""Low-memory voice/script timing using FFmpeg silence detection and Python's standard library.
+No NumPy, Whisper model, network, or cloud service is required."""
+import re
+import subprocess
+import unicodedata
 
 
-def load(path):
-    raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(path), '-ac', '1', '-ar', str(SR), '-f', 's16le', '-'], capture_output=True, check=True).stdout
-    return np.frombuffer(raw, np.int16).astype(np.float32) / 32768
+def plain(value):
+    return ''.join(ch for ch in unicodedata.normalize('NFC', str(value)).lower()
+                   if unicodedata.category(ch)[0] in 'LMN')
 
 
-def pauses(x, least=.16):
-    n = SR // 50
-    rms = np.sqrt(np.mean(x[:len(x) // n * n].reshape(-1, n) ** 2, 1) + 1e-12)
-    loud = rms > max(.004, np.percentile(rms, 92) * .075)
-    out, i = [], 0
-    while i < len(loud):
-        if not loud[i]:
-            j = i
-            while j < len(loud) and not loud[j]:
-                j += 1
-            if (j - i) / 50 >= least or i == 0 or j == len(loud):
-                out.append((i / 50, j / 50))
-            i = j
+def command(args):
+    p = subprocess.run(args, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                       universal_newlines=True)
+    if p.returncode:
+        raise RuntimeError((p.stderr or p.stdout or 'Command failed.')[-1600:])
+    return p
+
+
+def duration_of(path):
+    p = command(['ffprobe', '-v', 'error', '-show_entries', 'format=duration',
+                 '-of', 'default=noprint_wrappers=1:nokey=1', str(path)])
+    try:
+        return max(0.1, float(p.stdout.strip()))
+    except Exception:
+        raise RuntimeError('FFprobe could not read the voiceover duration.')
+
+
+def silence_gaps(path, duration, threshold='-38dB', min_silence='0.18'):
+    p = subprocess.run(
+        ['ffmpeg', '-hide_banner', '-i', str(path), '-af',
+         'silencedetect=noise=' + threshold + ':d=' + min_silence,
+         '-f', 'null', '-'],
+        stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True)
+    if p.returncode:
+        raise RuntimeError((p.stderr or 'FFmpeg silence detection failed.')[-1600:])
+    gaps, pending = [], None
+    for line in (p.stderr or '').splitlines():
+        m = re.search(r'silence_start:\s*([0-9.]+)', line)
+        if m:
+            pending = float(m.group(1))
+            continue
+        m = re.search(r'silence_end:\s*([0-9.]+)', line)
+        if m:
+            end = float(m.group(1))
+            start = 0.0 if pending is None else pending
+            if end > start:
+                gaps.append((max(0.0, start), min(duration, end)))
+            pending = None
+    if pending is not None and duration > pending:
+        gaps.append((pending, duration))
+    clean = []
+    for a, b in sorted(gaps):
+        a, b = max(0.0, a), min(duration, b)
+        if b <= a:
+            continue
+        if clean and a <= clean[-1][1] + 0.03:
+            clean[-1] = (clean[-1][0], max(clean[-1][1], b))
         else:
-            i += 1
-    return out
+            clean.append((a, b))
+    return clean
 
 
-def speech_words(path, lang, tmp):
-    """[(word, start, end)] from whatever local speech-to-text exists, else None"""
-    name = os.environ.get('WHISPER_MODEL')
-    try:
-        from faster_whisper import WhisperModel
-        print('listening with faster-whisper ...', flush=True)
-        seg, _ = WhisperModel(name or 'small', compute_type='int8').transcribe(str(path), language=lang, word_timestamps=True)
-        return [(w.word, w.start, w.end) for s in seg for w in s.words or []]
-    except ImportError:
-        pass
-    except Exception as e:
-        print('faster-whisper failed:', str(e)[:160])
-    try:
-        import whisper
-        print('listening with whisper ...', flush=True)
-        r = whisper.load_model(name or 'small').transcribe(str(path), language=lang, word_timestamps=True, fp16=False)
-        return [(w['word'], w['start'], w['end']) for s in r['segments'] for w in s.get('words', [])]
-    except ImportError:
-        pass
-    except Exception as e:
-        print('whisper failed:', str(e)[:160])
-    model = os.environ.get('WHISPER_CPP_MODEL')
-    if shutil.which('whisper-cli') and model and os.path.exists(model):
-        print('listening with whisper-cli ...', flush=True)
-        wav = os.path.join(tmp, '_stt.wav')
-        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(path), '-ac', '1', '-ar', '16000', wav], check=True)
-        subprocess.run(['whisper-cli', '-m', model, '-l', lang, '-f', wav, '-oj', '-ml', '1', '-sow', '-of', wav], check=True, capture_output=True)
-        d = json.load(open(wav + '.json', encoding='utf8', errors='replace'))
-        return [(s['text'], s['offsets']['from'] / 1000, s['offsets']['to'] / 1000) for s in d['transcription'] if s['text'].strip()]
-    return None
+def active_spans(duration, gaps):
+    spans, cursor = [], 0.0
+    for a, b in gaps:
+        if a > cursor:
+            spans.append((cursor, a))
+        cursor = max(cursor, b)
+    if cursor < duration:
+        spans.append((cursor, duration))
+    spans = [(a, b) for a, b in spans if b - a > 0.025]
+    return spans or [(0.0, duration)]
 
 
-def by_text(script, heard):
-    """times for script words by matching letters; returns (times, share of letters matched)"""
-    A = ''.join(PLAIN(w) for w in script)
-    B, T = '', []
-    for w, s, e in heard:
-        p = PLAIN(w)
-        B += p
-        T += [s + (e - s) * (k + .5) / max(1, len(p)) for k in range(len(p))]
-    if not B or not A:
-        return None, 0
-    pts, hit = [], 0
-    for m in difflib.SequenceMatcher(None, A, B, autojunk=False).get_matching_blocks():
-        if m.size >= 2:
-            hit += m.size
-            pts += [(m.a + k, T[m.b + k]) for k in range(m.size)]
-    if len(pts) < 8:
-        return None, 0
-    xs, ys = np.array(pts, float).T
-    ys = np.maximum.accumulate(ys)
-    f = lambda q: float(np.interp(q, np.r_[-1, xs, len(A)], np.r_[max(0, heard[0][1] - .05), ys, heard[-1][2]]))
-    out, k = [], 0
-    for w in script:
-        n = len(PLAIN(w))
-        out.append([f(k - .4), f(k + n - .6)])
-        k += n
-    return out, hit / len(A)
+def align(rows, voice, lang='bn', method='pauses', tmp='.'):
+    duration = duration_of(voice)
+    gaps = silence_gaps(voice, duration)
+    tokens = []
+    for row_index, row in enumerate(rows):
+        for word in str(row).split():
+            if plain(word):
+                tokens.append((word, row_index))
+    if not tokens:
+        raise RuntimeError('The story contains no spoken words to align.')
+    spans = active_spans(duration, gaps)
+    active_total = sum(b - a for a, b in spans)
+    weights = [max(1, len(plain(w))) + (1.5 if re.search(r'[,;:]$', w) else 0)
+               for w, _ in tokens]
+    total_weight = float(sum(weights))
+    cumulative = [0.0]
+    for weight in weights:
+        cumulative.append(cumulative[-1] + weight / total_weight * active_total)
 
-
-def by_pause(script, gaps, dur):
-    """spread the letters over the spoken part of the recording, then pull sentence ends onto real pauses"""
-    talk, t = [], 0
-    for a, b in gaps + [(dur, dur)]:
-        if a > t:
-            talk.append((t, a))
-        t = max(t, b)
-    total = sum(b - a for a, b in talk)
-    long = [g for g in gaps if g[1] - g[0] >= .2 and g[0] > .2 and g[1] < dur - .2]
-
-    def at(q):
-        for a, b in talk:
-            if q <= b - a:
+    def at_active(q):
+        q = max(0.0, min(active_total, q))
+        for a, b in spans:
+            length = b - a
+            if q <= length:
                 return a + q
-            q -= b - a
-        return talk[-1][1]
-    size = [len(PLAIN(w)) + 1 + (1.5 if re.search(r'[,;:]$', w) else 0) for w in script]
-    cum = np.r_[0, np.cumsum(size)] / sum(size) * total
-    spoken = lambda t: sum(max(0, min(b, t) - a) for a, b in talk)
-    anchors = [(0, 0.0)]
-    for i, w in enumerate(script[:-1]):  # sentence ends -> nearest pause that is still free
-        if re.search(r'[।.!?…]["\'”’)]*$', w) and long:
-            last = anchors[-1]
-            est = last[1] + (cum[i + 1] - cum[last[0]]) * (total - last[1]) / max(.01, total - cum[last[0]])
-            best = min(long, key=lambda g: abs(spoken(g[0]) - est) - min(.5, g[1] - g[0]) * .8)
-            s = spoken(best[0])
-            if abs(s - est) < max(.8, .16 * (cum[i + 1] - cum[last[0]]) + .5) and s > last[1] + .15:
-                anchors.append((i + 1, s))
-    anchors.append((len(script), total))
-    q = np.interp(cum, [cum[a] for a, _ in anchors], [b for _, b in anchors])
-    return [[at(q[i] + .015), at(q[i + 1])] for i in range(len(script))]
+            q -= length
+        return spans[-1][1]
 
+    word_rows = []
+    for i, (word, row_index) in enumerate(tokens):
+        start = at_active(cumulative[i])
+        end = at_active(cumulative[i + 1])
+        word_rows.append([word, round(start, 3), round(max(end, start + 0.04), 3), row_index])
 
-def align(rows, voice, lang='bn', method='auto', tmp='.'):
-    x = load(voice)
-    dur = len(x) / SR
-    gaps = pauses(x)
-    script = [(w, i) for i, r in enumerate(rows) for w in r.split() if PLAIN(w)]
-    W = [w for w, _ in script]
-    times, how = None, 'pauses'
-    if method != 'pauses':
-        heard = speech_words(voice, lang, tmp)
-        if heard:
-            times, share = by_text(W, heard)
-            how = f'speech-to-text ({share:.0%} of the letters matched)'
-            if share < .35:
-                times = None
-                print(f'the recording and the script match only {share:.0%}; using pauses instead. CHECK that this voice reads this script.')
-                how = 'pauses'
-    if times is None:
-        times = by_pause(W, gaps, dur)
-    words = [[w, round(s, 3), round(max(e, s + .05), 3), i] for (w, i), (s, e) in zip(script, times)]
     out = []
     for i in range(len(rows)):
-        ws = [w for w in words if w[3] == i]
-        s, e = (ws[0][1], ws[-1][2]) if ws else ((out[-1]['e'],) * 2 if out else (0, 0))
-        g = min((g for g in gaps if abs(g[1] - s) < .45), key=lambda g: abs(g[1] - s), default=None)
-        if i and g:  # a new row starts just before the voice does
-            s = max(out[-1]['s'] + .4, g[1] - min(.12, (g[1] - g[0]) / 2))
-            if ws and ws[0][1] < g[1]:
-                ws[0][1] = round(min(g[1], ws[0][2] - .04), 3)
-        out.append({'s': round(max(0, s), 3), 'e': round(e, 3)})
-    return {'dur': round(dur + .7, 3), 'rows': out, 'words': words, 'how': how, 'voice_seconds': round(dur, 2)}
+        current = [w for w in word_rows if w[3] == i]
+        if current:
+            start, end = current[0][1], current[-1][2]
+        else:
+            start = out[-1]['e'] if out else 0.0
+            end = start
+        if i:
+            near = [b for a, b in gaps if abs(b - start) < 0.55 and b > out[-1]['s'] + 0.15]
+            if near:
+                snapped = min(near, key=lambda x: abs(x - start))
+                start = max(out[-1]['e'], snapped)
+                if current:
+                    current[0][1] = round(start, 3)
+        out.append({'s': round(max(0.0, start), 3),
+                    'e': round(max(start + 0.04, end), 3)})
+    return {'dur': round(duration, 3), 'rows': out, 'words': word_rows,
+            'how': 'FFmpeg silence detection (standard library; approximate timing)',
+            'voice_seconds': round(duration, 2)}

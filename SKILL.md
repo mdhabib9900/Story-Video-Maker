@@ -1,102 +1,148 @@
 ---
 name: story-video-maker
-description: Create 2D cartoon story videos from a finished script and voiceover on an older Windows 7 32-bit computer using Node.js 12 and low-memory rendering.
+description: "[OPT-IN] Create 2D cartoon story videos locally on Windows 7 32-bit through NexAgentAI's built-in browser; use only when enabled and the user explicitly asks for this skill."
 ---
 
-# Story Video Maker — Windows 7 / Node.js 12 Edition
+# Story Video Maker — NexAgentAI local-render edition
 
-Input: a finished story script and its matching voiceover. Output: MP4.
+**Opt-in only.** Use this skill only when story-video-maker is enabled in NexAgentAI Settings AND the user explicitly asks to use Story-Video-Maker / this skill. If either condition is false, ignore this skill and follow NexAgentAI's normal video-generation behavior. Never hijack an ordinary video request.
 
-This edition is designed for older computers, including Windows 7 32-bit and 2 GB RAM. It uses Node.js 12, Python 3.7 (32-bit), a compatible Chrome/Chromium browser, FFmpeg, one rendering worker, 12 FPS and a 540x960 (vertical) or 960x540 (wide) working canvas by default. The laptop will do the rendering, so long videos may take a long time. Never claim that the machine can render quickly or that every project will fit in 2 GB RAM.
+Input: a finished story script and its matching voiceover. Output: a locally rendered MP4.
 
-## What this skill does not do
-It makes the cartoon video only. It does not write the story script, generate voiceovers, thumbnails, cover images, titles, descriptions or hashtags.
+## Hardware and runtime contract
 
-## 1. Ask for both input files
-Require:
-1. Finished script (.txt or .md preferred; .docx is not supported by the basic project creator).
-2. Matching voiceover (.mp3, .wav or .m4a).
+Target computer: Windows 7 SP1 32-bit, 2 GB RAM.
 
-If either is missing, ask for it and stop. Do not invent a script or voice.
+- Rendering MUST use NexAgentAI's own embedded Electron BrowserWindow through the make_motion_video tool. NexAgentAI's Electron 22 app embeds Node.js 16 for this in-app runtime.
+- Do NOT install standalone Node.js 16 on Windows 7. It is not the helper runtime for this skill.
+- Small helper scripts use the already-supported Node.js 12.22.x 32-bit command-line runtime and Python 3.8.x 32-bit. They do not launch a browser.
+- FFmpeg and FFprobe must be available on PATH.
+- No standalone Chrome/Edge, Selenium, ChromeDriver, Puppeteer, Playwright, NumPy, Whisper model, npm install, or cloud service is required.
+- Never use Google Colab or upload the script, voice, or project to a cloud renderer.
+- Use one render at a time, 540x960 portrait (or 960x540 only when requested), 12 FPS, one BrowserWindow and one FFmpeg process. Keep other apps closed and connect the laptop to power.
+- make_motion_video renders at most 120 seconds per call. Split longer videos into sequential segments of at most 120 seconds, then concatenate them with FFmpeg. Do not run segments in parallel.
+- This machine may render slowly. Shorten the story or render in smaller segments if memory becomes low. Never promise a fixed render time or claim a render succeeded until the MP4 exists and verifies.
 
-## 2. Check the computer once
-Supported baseline:
-- Windows 7 SP1, 32-bit.
-- Node.js 12.22.12 (32-bit).
-- Python 3.7.9 (32-bit).
-- Google Chrome 109 (last Windows 7 compatible Chrome) or a compatible Chromium build.
-- FFmpeg and FFprobe available on PATH.
-- At least 2 GB RAM; close other programs before rendering.
+## Required inputs
 
-Install Node dependencies from the repository root:
-```bat
-npm install --production
-```
+Require both:
+1. Finished script (.txt or .md).
+2. Matching voiceover (.mp3, .wav, or .m4a).
 
-Install Python dependency:
-```bat
-py -3.7-32 -m pip install -r requirements-win7-py37.txt
-```
-If the Python launcher does not support -3.7-32, use the exact 32-bit Python executable:
-```bat
-python -m pip install numpy==1.19.5
-```
+If either is missing, ask for it and stop. Do not invent a script or voiceover. Keep the original spoken words in order and unchanged.
 
-Do not upgrade Node or Python to a version that no longer supports Windows 7. Do not install large speech-to-text models on this computer. Optional speech recognition is not required; timing can use pauses in the voiceover.
+## Skill files and project location
 
-## 3. Create a project (lightweight)
-Use:
-```bat
-python tools/video.py new MyStory --script script.txt --voice voice.mp3
-```
-The project creator copies the inputs and creates story.js, extra.js and timing.js. Write the scenes in story.js and story-specific drawings in extra.js. Read references/scene-guide.md and references/visual-rules.md first. Keep every spoken word in say fields in the original order and unchanged. Use one row per sentence or short clause, usually 2–6 seconds.
+When this skill is loaded, NexAgentAI copies the complete global skill folder into the current workspace at:
 
-The ZIP/Colab path is not used by this edition. Keep all project files on the computer.
+.nexagent/runtime-skills/story-video-maker/
 
-## 4. Time, check and storyboard
-Run one command at a time:
-```bat
-python tools/video.py time MyStory --method pauses
-python tools/video.py check MyStory
-python tools/video.py board MyStory
-```
-Open the generated board images under MyStory\out and review them before rendering. If a command fails, stop and fix the reported issue; do not continue blindly.
+Read these files from that workspace-relative path:
+- references/scene-guide.md
+- references/visual-rules.md
+- engine/draw.js, engine/people.js, engine/props.js, engine/sets.js, engine/stage.js
+- templates/render.html
 
-## 5. Render using low-memory defaults
-Close browsers and other applications first. Connect the laptop to power. Run:
-```bat
-python tools/video.py sound MyStory
-python tools/video.py render MyStory --shape tall
-python tools/video.py verify MyStory --shape tall
-```
-The renderer defaults to 12 FPS, a low-resolution canvas, one job, one FFmpeg thread and ultrafast encoding. It may take a long time. Do not run multiple render jobs at once.
+Create the video project as a direct child folder of the opened workspace, for example MyStory. Keep all user script/audio/output files inside that project folder.
 
-For a higher-quality render only if the user explicitly requests it and the computer has enough memory:
-```bat
-set STORY_QUALITY=full
-set STORY_FPS=24
-python tools/video.py render MyStory --shape tall --jobs 1
-```
-This can fail or become extremely slow on 2 GB RAM. Afterward, remove the environment variables with `set STORY_QUALITY=` and `set STORY_FPS=`.
+The global installed skill remains in NexAgentAI's user-data skills folder. The workspace copy above is created only when the user enables/loads this skill; it is a working copy, not a second global installation.
 
-Output: MyStory\out\video_tall.mp4. Wide output is optional and must only be made if the user asks:
-```bat
-python tools/video.py render MyStory --shape wide --jobs 1
-python tools/video.py verify MyStory --shape wide
-```
+## Step 1 — check the local tools
 
-## 6. Troubleshooting and honesty
-- "Cannot find package ws": from repository root run npm install --production.
-- "Chrome not found": install/use a Windows 7-compatible Chrome/Chromium and set CHROME_PATH to its chrome.exe if needed.
-- "ffmpeg not found": install a Windows 7-compatible FFmpeg build and add its bin folder to PATH.
-- Out of memory / Chrome closes: restart the computer, close other applications, render shorter story sections; never silently switch to cloud.
-- If a dependency cannot be installed on 32-bit Windows 7, report the exact blocker. Do not claim compatibility is verified.
+Run:
+python .nexagent/runtime-skills/story-video-maker/tools/video.py doctor
 
-## Safety and privacy
-Never put scripts, voice files, personal names, page names, passwords or keys in the public GitHub repository. Voice recordings may contain private information; keep them local unless the user explicitly chooses another destination.
+The helper checks Python, Node, FFmpeg and FFprobe. It does not look for Chrome or NumPy. If FFmpeg/FFprobe is missing, report the exact missing executable; do not install unrelated browser packages.
+
+## Step 2 — create the project
+
+Run from the workspace root:
+python .nexagent/runtime-skills/story-video-maker/tools/video.py new MyStory --script path\to\script.txt --voice path\to\voice.mp3
+
+Use the actual workspace-relative input paths. The project creator copies the inputs and creates story.js, extra.js, and timing.js.
+
+Read the two reference files before writing scenes. Build a coherent 2D cartoon story with consistent character designs, locations, props, camera framing, and motion. Keep one row per sentence or short clause, normally 2–6 seconds. Preserve every spoken word exactly and in order. Do not add narration that is absent from the supplied voiceover.
+
+## Step 3 — align and validate
+
+Run:
+python .nexagent/runtime-skills/story-video-maker/tools/video.py time MyStory --method pauses
+
+This uses FFmpeg silence detection and pure Python; it does not require NumPy or speech-recognition models.
+
+Then run:
+python .nexagent/runtime-skills/story-video-maker/tools/video.py check MyStory
+
+Fix reported timing, cast, scene, and script mismatches before rendering. If the voice and script do not match, stop and tell the user rather than silently changing the script.
+
+## Step 4 — prepare the in-app render page
+
+Copy templates/render.html into MyStory/render-001.html. The template uses the workspace materialized engine path:
+../.nexagent/runtime-skills/story-video-maker/engine/
+
+It loads the engine scripts followed by the project's extra.js, story.js, timing.js, and stage.js. Keep that load order.
+
+For each segment, create another copy of the render page and set:
+- window.STORY_CONFIG.shape to tall (default) or wide only if requested.
+- window.STORY_CONFIG.quality to low.
+- window.STORY_OFFSET to the segment's start time in seconds.
+
+Example: segment 1 offset 0; segment 2 offset 120; segment 3 offset 240. The page must expose window.__setTime(t); the supplied stage.js does this.
+
+Do not use tools/render.mjs, video.py render, board, or still. Those legacy browser-driven commands are disabled. Do not launch Chrome/Edge or any external browser. Use NexAgentAI's make_motion_video tool for preview and final frames.
+
+## Step 5 — preview, render and join
+
+First make a short preview (about 3–5 seconds) with make_motion_video using:
+- path: MyStory/render-001.html
+- duration_sec: 5
+- fps: 12
+- width: 540
+- height: 960
+- out: MyStory/out/preview.mp4
+
+Review the preview in NexAgentAI's Preview tab. Fix scene problems before the full render.
+
+Get the total duration from MyStory/timing.js (window.TIMING.dur). Divide it into sequential chunks no longer than 120 seconds. For every chunk, create a render page with its correct STORY_OFFSET, then call make_motion_video once:
+- path: the matching MyStory/render-NNN.html
+- duration_sec: that chunk's exact duration
+- fps: 12
+- width: 540
+- height: 960
+- out: MyStory/out/segment-NNN.mp4
+
+Wait for each call to finish and verify its output before starting the next segment. Never issue parallel render calls.
+
+After every segment exists, run:
+python .nexagent/runtime-skills/story-video-maker/tools/video.py concat MyStory
+
+This joins the segments into MyStory/out/video_silent.mp4 without re-encoding.
+
+## Step 6 — add the voice and verify
+
+Run:
+python .nexagent/runtime-skills/story-video-maker/tools/video.py sound MyStory
+
+This muxes the supplied voiceover into MyStory/out/final.mp4. An optional background music file can be passed with --music path\to\music.mp3; it is mixed quietly under the voice. Without a music file, preserve the voice only. No NumPy-based synthetic music/SFX step is used on this low-memory setup.
+
+Then run:
+python .nexagent/runtime-skills/story-video-maker/tools/video.py verify MyStory
+
+Confirm that the final file contains both video and audio, has the expected portrait dimensions, and has a plausible duration. Report the exact path only after verification.
+
+## Failure handling
+
+- If the built-in make_motion_video tool is unavailable, stop and report that NexAgentAI must be updated; never fall back to launching system Chrome.
+- If the BrowserWindow crashes or memory is exhausted, stop the render, close other programs, and retry a shorter segment at 12 FPS and 540x960. Do not lower quality silently.
+- If FFmpeg exits non-zero, show the relevant error and do not claim an MP4 exists.
+- If a segment is missing, do not concatenate.
+- If the audio is shorter/longer than the rendered timeline, report the measured durations and ask before changing or trimming user audio.
+- Never use Colab, upload private scripts/voice files, or write user assets into the GitHub repository.
 
 ## Rules
-- Talk to the user in their language, simply.
-- Do not run the render pipeline before the script and voiceover are supplied.
-- Never run parallel renders on a low-memory machine.
-- Tell the user what has been tested and what remains unverified.
+
+- Reply in the user's language.
+- Narrate each meaningful step briefly.
+- Never run parallel renders on a 2 GB machine.
+- Keep outputs inside the opened workspace and project folder.
+- State exactly what was verified and what remains unverified.

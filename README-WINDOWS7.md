@@ -1,15 +1,36 @@
-# Story Video Maker — Windows 7 32-bit
+# Story Video Maker — Windows 7 32-bit local edition
 
-This branch targets Node.js 12.22.12 (32-bit), Python 3.7.9 (32-bit), and low-memory local rendering.
+This branch is designed for the user's Acer laptop: Windows 7 SP1 32-bit, 2 GB RAM, Node.js 12 helper runtime, Python 3.8.x 32-bit, and FFmpeg.
 
-## Before setup
-Install compatible versions of Node.js, Python, Chrome/Chromium, and FFmpeg yourself. The Windows 7-era browser/runtime downloads are legacy and may be unsupported or unsafe for general web browsing. Use the browser only for this local renderer if possible.
+## Rendering architecture
 
-Run `setup-win7-32bit.bat` from the repository root, then:
-```bat
-python tools/video.py doctor
-```
+- The skill is installed globally by NexAgentAI from a complete folder or ZIP.
+- When the skill is loaded for use, NexAgentAI materializes its supporting files in the current workspace at .nexagent/runtime-skills/story-video-maker/.
+- Video frames are rendered locally by NexAgentAI's embedded Electron BrowserWindow through make_motion_video; no standalone Chrome/Edge is started.
+- NexAgentAI's app embeds Node 16 internally. Do not install standalone Node 16 on Windows 7. The helper scripts remain Node 12 compatible.
+- 540x960, 12 FPS, one render at a time; each make_motion_video call is limited to 120 seconds. Longer projects are rendered in sequential segments and joined with FFmpeg.
+- No Colab, NumPy, npm dependencies, Whisper model, ChromeDriver, Selenium, Puppeteer, or Playwright.
 
-The default render profile is low-memory: 540x960 vertical (or 960x540 wide), 12 FPS, one render worker, one FFmpeg thread, ultrafast encoding. A 2 GB machine may still render slowly or run out of memory on long or complex stories.
+## Setup
 
-See `SKILL.md` for the full workflow. This branch is experimental until tested end-to-end on a real Windows 7 32-bit computer.
+Confirm node, python, ffmpeg, and ffprobe are on PATH, then run:
+
+python .nexagent/runtime-skills/story-video-maker/tools/video.py doctor
+
+No package installation is required.
+
+## Commands
+
+- python .../video.py new MyStory --script script.txt --voice voice.mp3
+- python .../video.py time MyStory
+- python .../video.py check MyStory
+- Render each segment with NexAgentAI's make_motion_video tool (never run video.py render).
+- python .../video.py concat MyStory
+- python .../video.py sound MyStory [--music music.mp3]
+- python .../video.py verify MyStory
+
+The render, board, and still CLI commands are intentionally disabled because they used to launch an external Chrome process. Use the in-app renderer only.
+
+## Limits
+
+Two GB RAM is very limited. Close other programs, connect power, render sequentially at 540x960/12 FPS, and use short segments. Longer renders may be slow or fail from memory pressure. Never claim success unless the final MP4 is present and FFprobe confirms both audio and video streams.
