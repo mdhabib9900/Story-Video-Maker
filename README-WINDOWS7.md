@@ -27,7 +27,7 @@ No package installation is required.
 - python .../video.py time MyStory
 - python .../video.py check MyStory
 - Render each segment with NexAgentAI's make_motion_video tool (never run video.py render).
-- python .../video.py concat MyStory
+- python .../video.py concat MyStory --expected-segments N (N = ceil(total duration / 120 seconds))
 - python .../video.py sound MyStory [--music music.mp3]
 - python .../video.py verify MyStory --width SELECTED_WIDTH --height SELECTED_HEIGHT
 
