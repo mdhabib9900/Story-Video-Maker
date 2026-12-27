@@ -25,17 +25,18 @@ jobs:
           python-version: '3.7'
           architecture: x86
 
-      - name: Set up Node.js 12
+      - name: Set up Node.js 16
         uses: actions/setup-node@v4
         with:
-          node-version: '12.22.12'
+          node-version: '16.20.2'
 
       - name: Compile Python helpers
         run: python -m compileall -q tools
 
-      - name: Check Node helper syntax
+      - name: Check JavaScript syntax with Node.js 16
         shell: pwsh
         run: |
+          node --version
           node --check tools/render.mjs
           node --check engine/stage.js
 
