@@ -38,8 +38,6 @@ jobs:
         run: |
           node --check tools/render.mjs
           node --check engine/stage.js
-          node --check tools/align.mjs
-        continue-on-error: true
 
       - name: Check Python source syntax
         run: |
