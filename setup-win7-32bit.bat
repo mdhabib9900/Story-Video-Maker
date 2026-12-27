@@ -2,7 +2,7 @@
 setlocal
 echo Story Video Maker - Windows 7 32-bit (NexAgentAI in-app renderer)
 where node >nul 2>nul || (echo Node.js 12 helper runtime not found on PATH. & exit /b 1)
-where python >nul 2>nul || (echo Python 3.8 32-bit not found on PATH. & exit /b 1)
+where python >nul 2>nul || (echo Python 3.7.9 32-bit not found on PATH. & exit /b 1)
 where ffmpeg >nul 2>nul || (echo FFmpeg not found on PATH. & exit /b 1)
 where ffprobe >nul 2>nul || (echo FFprobe not found on PATH. & exit /b 1)
 node --version

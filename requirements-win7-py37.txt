@@ -1,1 +1,1 @@
-# Deprecated: this local edition uses Python 3.8 and the standard library only. No pip packages are required.
+# Python 3.7.9 32-bit: standard library only; no pip dependencies required.
