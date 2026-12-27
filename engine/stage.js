@@ -1,5 +1,5 @@
 // stage.js - reads STORY (story.js) and TIMING (timing.js) and draws any moment t of the video in either shape.
-const Q = new URLSearchParams(location.search), CFG = window.STORY_CONFIG || {}, WIDE = (CFG.shape || Q.get('shape')) === 'wide', LOW = (CFG.quality || Q.get('quality')) !== 'full', BASE_W = WIDE ? (LOW ? 960 : 1920) : (LOW ? 540 : 1080), BASE_H = WIDE ? (LOW ? 540 : 1080) : (LOW ? 960 : 1920), W = Math.max(320, Math.floor(Number(CFG.width) || BASE_W)), H = Math.max(320, Math.floor(Number(CFG.height) || BASE_H));
+const Q = new URLSearchParams(location.search), CFG = window.STORY_CONFIG || {}, WIDE = (CFG.shape || Q.get('shape')) === 'wide', LOW = (CFG.quality || Q.get('quality')) !== 'full', BASE_W = WIDE ? (LOW ? 960 : 1920) : (LOW ? 540 : 1080), BASE_H = WIDE ? (LOW ? 540 : 1080) : (LOW ? 960 : 1920), W = Math.max(240, Math.floor(Number(CFG.width) || BASE_W)), H = Math.max(240, Math.floor(Number(CFG.height) || BASE_H));
 const cv = document.getElementById('stage'); cv.width = W; cv.height = H; c = cv.getContext('2d');
 const OUT = ['yard', 'village', 'field', 'river', 'street', 'bazaar', 'roof', 'mosque', 'graveyard', 'school', 'station'];
 const SEATS = { chair: 118, stool: 90, bench: 112, sofa: 118, bed: 132, cot: 112, rickshaw: 118 };
