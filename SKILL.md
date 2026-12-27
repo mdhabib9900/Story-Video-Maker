@@ -14,12 +14,12 @@ Input: a finished story script and its matching voiceover. Before offering resol
 Target computer: Windows 7 SP1 32-bit, 2 GB RAM.
 
 - Rendering MUST use NexAgentAI's own embedded Electron BrowserWindow through the make_motion_video tool. NexAgentAI's Electron 22 app embeds Node.js 16 for this in-app runtime.
-- Do NOT install standalone Node.js 16 on Windows 7. It is not the helper runtime for this skill.
-- Small helper scripts use the already-supported Node.js 12.22.x 32-bit command-line runtime and Python 3.7.9 32-bit. They do not launch a browser.
+- Node.js 16 is the required source-check/runtime version in GitHub CI and is embedded in NexAgentAI's Electron 22 renderer.
+- Windows 7 is not an officially supported platform for standalone Node.js 16. To avoid breaking the user's Windows 7 32-bit laptop, keep the lightweight command-line helpers compatible with Node.js 12.22.x 32-bit there; on a supported OS, Node.js 16 may run the same helpers. Python 3.7.9 32-bit remains the helper Python runtime. Helpers do not launch a browser.
 - FFmpeg and FFprobe must be available on PATH.
 - No standalone Chrome/Edge, Selenium, ChromeDriver, Puppeteer, Playwright, NumPy, Whisper model, npm install, or cloud service is required.
 - Never use Google Colab or upload the script, voice, or project to a cloud renderer.
-- Use one render at a time, one BrowserWindow and one FFmpeg process. Supported portrait tiers and FPS: 240p 240x426 @12; 360p 360x640 @12; 480p 480x854 @12; 540p 540x960 @12; 720p 720x1280 @10; 900p 900x1600 @8; 1080p 1080x1920 @8; 1440p 1440x2560 @8. Landscape swaps width and height. The renderer accepts 6/8/10/12/15/24/30/60 FPS and clamps dimensions at 2560 pixels per axis. Choose the FPS associated with the selected tier unless the user explicitly asks otherwise. Keep other apps closed and connect the laptop to power.
+- Use one render at a time, one BrowserWindow and one FFmpeg process. Supported portrait tiers and FPS: 240p 240x426 @12; 360p 360x640 @12; 480p 480x854 @12; 540p 540x960 @12; 720p 720x1280 @10; 900p 900x1600 @8; 1080p 1080x1920 @8; 1440p 1440x2560 @8. Landscape swaps width and height. The renderer accepts 6/8/10/12/15/24/30/60 FPS and dimensions up to 2560 pixels per axis. It rejects unsupported FPS, out-of-range dimensions, and odd dimensions; it must never silently clamp or round the user's selection. Choose the FPS associated with the selected tier unless the user explicitly asks otherwise. Keep other apps closed and connect the laptop to power.
 - make_motion_video renders at most 120 seconds per call. Split longer videos into sequential segments of at most 120 seconds, then concatenate them with FFmpeg. Do not run segments in parallel.
 - This machine may render slowly. Shorten the story or render in smaller segments if memory becomes low. Never promise a fixed render time or claim a render succeeded until the MP4 exists and verifies.
 
@@ -135,7 +135,7 @@ First make a short preview (about 3–5 seconds) with make_motion_video using th
 
 Review the preview in NexAgentAI's Preview tab. Fix scene problems before the full render.
 
-Get the total duration from MyStory/timing.js (window.TIMING.dur). Divide it into sequential chunks no longer than 120 seconds. For every chunk, create a render page with its correct STORY_OFFSET, then call make_motion_video once:
+Get the total duration from MyStory/timing.js (window.TIMING.dur). Divide it into sequential chunks no longer than 120 seconds. Calculate the exact expected segment count as ceil(total_duration / 120). Before rendering, keep this count in the task context. For every chunk, create a render page with its correct STORY_OFFSET, then call make_motion_video once:
 - path: the matching MyStory/render-NNN.html
 - duration_sec: that chunk's exact duration
 - fps: the FPS assigned to the selected resolution
@@ -145,10 +145,10 @@ Get the total duration from MyStory/timing.js (window.TIMING.dur). Divide it int
 
 Wait for each call to finish and verify its output before starting the next segment. Never issue parallel render calls.
 
-After every segment exists, run:
-python .nexagent/runtime-skills/story-video-maker/tools/video.py concat MyStory
+After every expected segment exists, run (replace N with the exact expected segment count):
+python .nexagent/runtime-skills/story-video-maker/tools/video.py concat MyStory --expected-segments N
 
-This joins the segments into MyStory/out/video_silent.mp4 without re-encoding.
+The helper refuses to join if any segment number from 001 through N is missing, or if unexpected extra segments exist. It joins the complete set into MyStory/out/video_silent.mp4 without re-encoding.
 
 ## Step 6 — add the voice and verify
 
@@ -158,9 +158,9 @@ python .nexagent/runtime-skills/story-video-maker/tools/video.py sound MyStory
 This muxes the supplied voiceover into MyStory/out/final.mp4. An optional background music file can be passed with --music path\to\music.mp3; it is mixed quietly under the voice. Without a music file, preserve the voice only. No NumPy-based synthetic music/SFX step is used on this low-memory setup.
 
 Then run:
-python .nexagent/runtime-skills/story-video-maker/tools/video.py verify MyStory
+python .nexagent/runtime-skills/story-video-maker/tools/video.py verify MyStory --width W --height H
 
-Confirm that the final file contains both video and audio, has the expected portrait dimensions, and has a plausible duration. Report the exact path only after verification.
+Replace W and H with the exact selected output dimensions (swap them for landscape). Verification fails if the final MP4 dimensions differ, or if either audio or video stream is missing. Report the exact path only after verification.
 
 ## Failure handling
 
