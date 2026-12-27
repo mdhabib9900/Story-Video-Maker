@@ -72,7 +72,9 @@ def _windows_memory_gb():
 def doctor(_):
     print('Story Video Maker local helper + hardware check')
     print('OS:', platform.platform())
-    print('OS architecture:', platform.architecture()[0])
+    os_arch = os.environ.get('PROCESSOR_ARCHITEW6432') or os.environ.get('PROCESSOR_ARCHITECTURE') or platform.machine() or 'unknown'
+    print('OS architecture:', os_arch)
+    print('Python process architecture:', '32-bit' if sys.maxsize <= 2 ** 32 else '64-bit')
     print('CPU:', platform.processor() or 'unknown')
     print('CPU logical cores:', os.cpu_count() or 'unknown')
     total_gb, free_gb = _windows_memory_gb()
