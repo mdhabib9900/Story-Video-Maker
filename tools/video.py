@@ -50,8 +50,8 @@ def rows_of(project):
 def doctor(_):
     print('Story Video Maker local helper check')
     print('Python:', sys.version.split()[0], '32-bit' if sys.maxsize <= 2 ** 32 else '64-bit')
-    if sys.version_info < (3, 8):
-        raise SystemExit('Python 3.8 or newer is required; on this Win7 PC use Python 3.8.10 32-bit.')
+    if sys.version_info < (3, 7):
+        raise SystemExit('Python 3.7 or newer is required; on this Win7 PC use Python 3.7.9 32-bit.')
     if not shutil.which('node'):
         raise SystemExit('Node.js helper runtime is missing. Use Node.js 12.22.x 32-bit on Windows 7.')
     print('Node:', run(['node', '--version']))

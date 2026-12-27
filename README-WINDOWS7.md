@@ -1,6 +1,6 @@
 # Story Video Maker — Windows 7 32-bit local edition
 
-This branch is designed for the user's Acer laptop: Windows 7 SP1 32-bit, 2 GB RAM, Node.js 12 helper runtime, Python 3.8.x 32-bit, and FFmpeg.
+This branch is designed for the user's Acer laptop: Windows 7 SP1 32-bit, 2 GB RAM, Node.js 12 helper runtime, Python 3.7.9 32-bit, and FFmpeg.
 
 ## Rendering architecture
 

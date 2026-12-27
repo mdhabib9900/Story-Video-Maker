@@ -8,6 +8,17 @@ def mux(video, voice, output, music=None, music_gain=0.12):
         raise RuntimeError('Silent video not found: ' + str(video))
     if not os.path.isfile(voice):
         raise RuntimeError('Voiceover not found: ' + str(voice))
+    def duration(path):
+        p = subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration',
+                            '-of', 'default=noprint_wrappers=1:nokey=1', str(path)],
+                           stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                           universal_newlines=True)
+        if p.returncode:
+            raise RuntimeError('FFprobe could not measure ' + str(path))
+        return float(p.stdout.strip())
+    video_seconds, voice_seconds = duration(video), duration(voice)
+    if abs(video_seconds - voice_seconds) > 1.5:
+        raise RuntimeError('Voiceover/video duration mismatch: video %.2fs, voice %.2fs. Do not auto-trim; correct the segment timeline first.' % (video_seconds, voice_seconds))
     cmd = ['ffmpeg', '-y', '-i', str(video), '-i', str(voice)]
     if music:
         if not os.path.isfile(music):

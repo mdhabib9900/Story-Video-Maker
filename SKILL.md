@@ -15,7 +15,7 @@ Target computer: Windows 7 SP1 32-bit, 2 GB RAM.
 
 - Rendering MUST use NexAgentAI's own embedded Electron BrowserWindow through the make_motion_video tool. NexAgentAI's Electron 22 app embeds Node.js 16 for this in-app runtime.
 - Do NOT install standalone Node.js 16 on Windows 7. It is not the helper runtime for this skill.
-- Small helper scripts use the already-supported Node.js 12.22.x 32-bit command-line runtime and Python 3.8.x 32-bit. They do not launch a browser.
+- Small helper scripts use the already-supported Node.js 12.22.x 32-bit command-line runtime and Python 3.7.9 32-bit. They do not launch a browser.
 - FFmpeg and FFprobe must be available on PATH.
 - No standalone Chrome/Edge, Selenium, ChromeDriver, Puppeteer, Playwright, NumPy, Whisper model, npm install, or cloud service is required.
 - Never use Google Colab or upload the script, voice, or project to a cloud renderer.
