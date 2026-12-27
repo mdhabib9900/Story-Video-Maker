@@ -122,7 +122,7 @@ Never overwrite user source assets, delete project content, upload private scrip
 - Read this file before touching the skill.
 - Preserve all working behavior above. Do not refactor or replace the local-render architecture merely for convenience.
 - Before changing a previously working feature, explain the reason and impact; obtain user approval if behavior, compatibility, data, or output may change.
-- Make focused edits only. Keep Node 12-compatible helper scripts and the documented Windows 7 constraints.
+- Make focused edits only. Keep helper scripts compatible with Node 12 on Windows 7; use Node 16 for GitHub CI and NexAgentAI's embedded Electron runtime. Standalone Node 16 is not an officially supported Windows 7 runtime.
 - Add tests for every renderer limit or routing change. Run tests and inspect the changed files after editing.
 - Update this file with each change, its exact commit, status (PASS / FAIL / PARTIAL / UNVERIFIED), evidence, and remaining risks.
 - Never describe a source edit as a successful hardware test.
@@ -137,3 +137,11 @@ Never overwrite user source assets, delete project content, upload private scrip
 
 Status: **PARTIAL / UNVERIFIED**. Source edits are committed and source consistency was reviewed. Automated tests, the actual NexAgentAI build, and real laptop rendering have not been run. The 1440p tier is experimental and must not be recommended on low-memory or 32-bit systems.
 
+
+## Follow-up fixes (2026-12-28)
+
+- `.github/workflows/compatibility-checks.yml` — source syntax validation now uses Node.js 16.20.2 for both `tools/render.mjs` and browser-side `engine/stage.js`; Python helper compilation remains on Python 3.7 x86. Commit: `30aae4bdc3b4b96013994162ae36d349726bdece`.
+- `tools/video.py` — concatenation now requires the exact expected segment count and refuses missing, extra, or out-of-range segment numbers. Final verification now requires the selected width/height and fails on a mismatch. Commit: `a2447d4da7fb2aeb93944b5d9441a66001ec49da`.
+- `SKILL.md` and `README-WINDOWS7.md` — workflow documents expected segment count and exact-dimension verification; clarifies Node 16 CI versus Windows 7 standalone helper compatibility. Commits: `1910c590f6838d6b36e69085dc37da7c6e9d0c8d`, `bd71d4008145065b965c91a1fc64008dff93a89d`, `[README follow-up]`.
+
+Status: **SOURCE CHANGES COMMITTED / EXECUTION UNVERIFIED**. GitHub Actions were not run by request. Local Windows 7 hardware rendering was not performed. Segment completeness is fully checked when the caller supplies the correct expected count; the skill now computes it as ceil(total duration / 120 seconds).
