@@ -145,3 +145,6 @@ Status: **PARTIAL / UNVERIFIED**. Source edits are committed and source consiste
 - `SKILL.md` and `README-WINDOWS7.md` — workflow documents expected segment count and exact-dimension verification; clarifies Node 16 CI versus Windows 7 standalone helper compatibility. Commits: `1910c590f6838d6b36e69085dc37da7c6e9d0c8d`, `bd71d4008145065b965c91a1fc64008dff93a89d`, ``cee5fc4bfc19050dd6a29212c54dc0a109a42664``.
 
 Status: **SOURCE CHANGES COMMITTED / EXECUTION UNVERIFIED**. GitHub Actions were not run by request. Local Windows 7 hardware rendering was not performed. Segment completeness is fully checked when the caller supplies the correct expected count; the skill now computes it as ceil(total duration / 120 seconds).
+
+- `tools/video.py` — doctor now explicitly directs Windows 7 users to Node.js 12.22.x and limits standalone Node.js 16 to supported operating systems. Commit: `7a24ea1e4057449046db3ded6ec50b8c56db8fbb`.
+- Source-level inspection confirmed the updated helper arguments and skill instructions are consistent. GitHub Actions were not run; Python execution and a real laptop render remain unverified.
