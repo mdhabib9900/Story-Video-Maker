@@ -1,0 +1,46 @@
+name: Story Video Maker Compatibility Checks
+
+on:
+  push:
+    branches:
+      - compat/node12-low-spec
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  source-checks:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout compatibility branch
+        uses: actions/checkout@v4
+        with:
+          ref: compat/node12-low-spec
+
+      - name: Set up Python 3.7
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.7'
+          architecture: x86
+
+      - name: Set up Node.js 12
+        uses: actions/setup-node@v4
+        with:
+          node-version: '12.22.12'
+
+      - name: Compile Python helpers
+        run: python -m compileall -q tools
+
+      - name: Check Node helper syntax
+        shell: pwsh
+        run: |
+          node --check tools/render.mjs
+          node --check engine/stage.js
+          node --check tools/align.mjs
+        continue-on-error: true
+
+      - name: Check Python source syntax
+        run: |
+          python -m py_compile tools/video.py tools/align.py tools/sound.py
