@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
 """Low-memory Story Video Maker helpers. Rendering is done by NexAgentAI make_motion_video."""
 import argparse
+import ctypes
 import glob
 import json
+import os
 import pathlib
+import platform
 import re
 import shutil
 import subprocess
@@ -47,23 +50,61 @@ def rows_of(project):
     return data
 
 
+def _windows_memory_gb():
+    if os.name != 'nt':
+        return None, None
+    class MEMORYSTATUSEX(ctypes.Structure):
+        _fields_ = [('dwLength', ctypes.c_ulong), ('dwMemoryLoad', ctypes.c_ulong),
+                    ('ullTotalPhys', ctypes.c_ulonglong), ('ullAvailPhys', ctypes.c_ulonglong),
+                    ('ullTotalPageFile', ctypes.c_ulonglong), ('ullAvailPageFile', ctypes.c_ulonglong),
+                    ('ullTotalVirtual', ctypes.c_ulonglong), ('ullAvailVirtual', ctypes.c_ulonglong),
+                    ('ullAvailExtendedVirtual', ctypes.c_ulonglong)]
+    status = MEMORYSTATUSEX()
+    status.dwLength = ctypes.sizeof(status)
+    try:
+        if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status)):
+            return status.ullTotalPhys / (1024.0 ** 3), status.ullAvailPhys / (1024.0 ** 3)
+    except Exception:
+        pass
+    return None, None
+
+
 def doctor(_):
-    print('Story Video Maker local helper check')
+    print('Story Video Maker local helper + hardware check')
+    print('OS:', platform.platform())
+    print('OS architecture:', platform.architecture()[0])
+    print('CPU:', platform.processor() or 'unknown')
+    print('CPU logical cores:', os.cpu_count() or 'unknown')
+    total_gb, free_gb = _windows_memory_gb()
+    if total_gb is not None:
+        print('Physical RAM: %.2f GB total; %.2f GB currently available' % (total_gb, free_gb))
+    else:
+        print('Physical RAM: unknown (Windows memory query unavailable)')
+    try:
+        disk = shutil.disk_usage(str(pathlib.Path.cwd()))
+        print('Free disk space on workspace drive: %.2f GB' % (disk.free / (1024.0 ** 3)))
+    except Exception:
+        print('Free disk space: unknown')
     print('Python:', sys.version.split()[0], '32-bit' if sys.maxsize <= 2 ** 32 else '64-bit')
     if sys.version_info < (3, 7):
         raise SystemExit('Python 3.7 or newer is required; on this Win7 PC use Python 3.7.9 32-bit.')
     if not shutil.which('node'):
-        raise SystemExit('Node.js helper runtime is missing. Use Node.js 12.22.x 32-bit on Windows 7.')
+        raise SystemExit('Node.js helper runtime is missing. Use a compatible Node.js 12.22.x or 16.x helper runtime.')
     node_version = run(['node', '--version'])
-    print('Node:', node_version)
-    print('Node.js 12.x and 16.x are supported for helper scripts.')
+    try:
+        node_arch = run(['node', '-p', 'process.arch'])
+    except Exception:
+        node_arch = 'unknown'
+    print('Standalone Node:', node_version, '(' + node_arch + ')')
+    print('Note: standalone Node architecture is NOT proof of NexAgentAI embedded Electron architecture.')
     for exe in ('ffmpeg', 'ffprobe'):
         if not shutil.which(exe):
             raise SystemExit(exe + ' is missing from PATH.')
         print(exe + ': found')
     print('No NumPy, npm packages, standalone Chrome, or cloud runtime is required.')
     print('Video rendering: NexAgentAI built-in make_motion_video tool (Electron BrowserWindow).')
-    print('Resolution options: 360x640, 480x854, 540x960, 720x1280, and 1080x1920; use the resolution selected in NexAgentAI.')
+    print('Supported portrait tiers: 240x426, 360x640, 480x854, 540x960, 720x1280, 900x1600, 1080x1920, 1440x2560.')
+    print('Inspect NexAgentAI Environment metadata separately for embedded Electron/Chromium version and process architecture.')
 
 
 def create_project(args):
