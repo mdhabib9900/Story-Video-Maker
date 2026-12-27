@@ -7,7 +7,7 @@ description: "[OPT-IN] Create 2D cartoon story videos locally on Windows 7 32-bi
 
 **Opt-in only.** Use this skill only when story-video-maker is enabled in NexAgentAI Settings AND the user explicitly asks to use Story-Video-Maker / this skill. If either condition is false, ignore this skill and follow NexAgentAI's normal video-generation behavior. Never hijack an ordinary video request.
 
-Input: a finished story script and its matching voiceover. Before creating render pages or starting any preview, ask the user to choose a resolution and WAIT for their reply/Submit. Offer exactly these portrait choices: 360p (360x640), 480p (480x854), 540p (540x960), 720p HD (720x1280), and 1080p Full HD (1080x1920). Recommend 540p for the 2 GB RAM laptop. Clearly warn that 720p and especially 1080p may be very slow or fail from memory pressure, but honor the user's explicit selection. Never silently change resolution. Output: a locally rendered MP4 at exactly the selected resolution.
+Input: a finished story script and its matching voiceover. Before offering resolution choices, inspect the actual computer/runtime specifications (see "Hardware-aware resolution selection" below). Then show the user an ENGLISH resolution-selection prompt, wait for their explicit choice, and only then create render pages or start a preview. Offer only choices that the detected renderer can accept; explain risks and never silently change the selected resolution. Portrait choices supported by this branch: 240p (240x426), 360p (360x640), 480p (480x854), 540p (540x960), 720p HD (720x1280), 900p HD+ (900x1600), 1080p Full HD (1080x1920), and 1440p QHD (1440x2560). Landscape uses the same selected tier with width/height swapped. Recommend based on measured RAM, OS/process architecture, available memory, CPU, and actual runtime/tool availability—not on a fixed laptop assumption. Output: a locally rendered MP4 at exactly the selected resolution.
 
 ## Hardware and runtime contract
 
@@ -19,7 +19,7 @@ Target computer: Windows 7 SP1 32-bit, 2 GB RAM.
 - FFmpeg and FFprobe must be available on PATH.
 - No standalone Chrome/Edge, Selenium, ChromeDriver, Puppeteer, Playwright, NumPy, Whisper model, npm install, or cloud service is required.
 - Never use Google Colab or upload the script, voice, or project to a cloud renderer.
-- Use one render at a time, one BrowserWindow and one FFmpeg process. Use the resolution the user selected: 360x640, 480x854, 540x960, 720x1280, or 1080x1920. Use 12 FPS for 360p/480p/540p, 10 FPS for 720p, and 8 FPS for 1080p to reduce load. Keep other apps closed and connect the laptop to power.
+- Use one render at a time, one BrowserWindow and one FFmpeg process. Supported portrait tiers and FPS: 240p 240x426 @12; 360p 360x640 @12; 480p 480x854 @12; 540p 540x960 @12; 720p 720x1280 @10; 900p 900x1600 @8; 1080p 1080x1920 @8; 1440p 1440x2560 @8. Landscape swaps width and height. The renderer accepts 6/8/10/12/15/24/30/60 FPS and clamps dimensions at 2560 pixels per axis. Choose the FPS associated with the selected tier unless the user explicitly asks otherwise. Keep other apps closed and connect the laptop to power.
 - make_motion_video renders at most 120 seconds per call. Split longer videos into sequential segments of at most 120 seconds, then concatenate them with FFmpeg. Do not run segments in parallel.
 - This machine may render slowly. Shorten the story or render in smaller segments if memory becomes low. Never promise a fixed render time or claim a render succeeded until the MP4 exists and verifies.
 
@@ -47,12 +47,43 @@ Create the video project as a direct child folder of the opened workspace, for e
 
 The global installed skill remains in NexAgentAI's user-data skills folder. The workspace copy above is created only when the user enables/loads this skill; it is a working copy, not a second global installation.
 
+## Hardware-aware resolution selection (must happen before asking the user)
+
+1. Run the read-only diagnostics before presenting choices:
+   python .nexagent/runtime-skills/story-video-maker/tools/video.py doctor
+2. Record total/free physical RAM, OS version and bitness, CPU model/core count, Python bitness, standalone Node version/bitness, FFmpeg/FFprobe availability, and free disk space. Also inspect NexAgentAI's Environment/runtime metadata for the embedded Electron/Chromium version and process architecture. Do not assume the standalone Node architecture equals the embedded Electron architecture. If an item cannot be measured, mark it "unknown"; do not invent it.
+3. Recommend conservatively:
+   - 2 GB RAM or any 32-bit Windows/Electron process: recommend 360p; 480p may be offered as a cautious alternative only when enough free RAM is available. Do not recommend 900p/1080p/1440p.
+   - 4 GB RAM with 64-bit OS and 64-bit Electron: recommend 480p/540p; 720p may be offered as a cautious option.
+   - 8 GB RAM with 64-bit OS/Electron and at least 3 GB currently free: recommend 720p/900p; offer 1080p as a higher-load option.
+   - 16 GB+ RAM with 64-bit OS/Electron and at least 6 GB currently free: recommend 1080p; offer 1440p QHD as experimental/high-load.
+   - If RAM/architecture/runtime data is missing or contradictory, recommend only 360p/480p until verified.
+   These are conservative starting recommendations, not guarantees. CPU load, thermal limits, GPU/driver, project complexity, disk space and concurrent apps can still cause failure.
+4. Present the available tiers in English, with a clear recommendation and measured reason. Example:
+   ```text
+   Choose your video resolution
+
+   ( ) 240p — 240 × 426 — Very small file
+   ( ) 360p — 360 × 640 — Low resource usage
+   ( ) 480p — 480 × 854 — Standard
+   ( ) 540p — 540 × 960 — Enhanced
+   ( ) 720p HD — 720 × 1280 — High quality
+   ( ) 900p HD+ — 900 × 1600 — Higher resource usage
+   ( ) 1080p Full HD — 1080 × 1920 — Very high resource usage
+   ( ) 1440p QHD — 1440 × 2560 — Experimental; requires high-memory 64-bit system
+
+   Recommended for this computer: [tier] — [measured reason]
+   Select one option to continue.
+   ```
+   Omit tiers that the measured machine/runtime should not attempt. Do not use Bengali labels in this selection prompt.
+5. Wait for the user's selection. Do not create render pages, preview, or render until the user chooses. Never silently downgrade, upgrade, or change FPS/dimensions. If the chosen tier is risky, explain the risk and ask for confirmation before rendering.
+
 ## Step 1 — check the local tools
 
 Run:
 python .nexagent/runtime-skills/story-video-maker/tools/video.py doctor
 
-The helper checks Python, Node, FFmpeg and FFprobe. It does not look for Chrome or NumPy. If FFmpeg/FFprobe is missing, report the exact missing executable; do not install unrelated browser packages.
+The helper checks Python, OS/CPU/RAM/disk, Node, FFmpeg and FFprobe. It does not look for Chrome or NumPy. If FFmpeg/FFprobe is missing, report the exact missing executable; do not install unrelated browser packages.
 
 ## Step 2 — create the project
 
@@ -85,7 +116,7 @@ It loads the engine scripts followed by the project's extra.js, story.js, timing
 For each segment, create another copy of the render page and set:
 - window.STORY_CONFIG.shape to tall (default) or wide only if requested.
 - window.STORY_CONFIG.width and height to the exact selected output dimensions. For landscape, swap the selected portrait width and height.
-- window.STORY_CONFIG.quality to low for 360p/480p/540p, or full for 720p/1080p.
+- window.STORY_CONFIG.quality to low for 240p–540p, or full for 720p–1440p.
 - window.STORY_OFFSET to the segment's start time in seconds.
 
 Example: segment 1 offset 0; segment 2 offset 120; segment 3 offset 240. The page must expose window.__setTime(t); the supplied stage.js does this.
@@ -97,7 +128,7 @@ Do not use tools/render.mjs, video.py render, board, or still. Those legacy brow
 First make a short preview (about 3–5 seconds) with make_motion_video using the user's chosen output settings:
 - path: MyStory/render-001.html
 - duration_sec: 5
-- fps: 12 for up to 540p, 10 for 720p, or 8 for 1080p
+- fps: use the FPS assigned to the selected resolution tier
 - width: the exact selected width
 - height: the exact selected height
 - out: MyStory/out/preview.mp4
