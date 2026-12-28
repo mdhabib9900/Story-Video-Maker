@@ -178,3 +178,14 @@ Replace W and H with the exact selected output dimensions (swap them for landsca
 - Never run parallel renders on a 2 GB machine.
 - Keep outputs inside the opened workspace and project folder.
 - State exactly what was verified and what remains unverified.
+
+
+## Mandatory visual consistency gate
+
+Before creating or changing story.js/extra.js, read `references/character-scale-guide.md`, this scene guide and `references/visual-rules.md`. Create a compact visual bible with each recurring character/object's exact dimensions, silhouette, colours, baseline and camera framing. Reuse the same asset and dimensions throughout the story.
+
+Reject the storyboard if character proportions drift, grass or props change size unexpectedly, paws float, objects clip, faces are hidden, camera zoom changes only one asset, or the narrated action is not visually clear. Inspect beginning, middle, ending and every scene transition. Correct source scene definitions and regenerate before rendering.
+
+Animation must use readable anticipation → action → settle poses. Keep body proportions stable between poses. Avoid sliding, jitter, sudden scale popping and teleporting unless explicitly required by the story. Preserve one consistent 2D cartoon style, outline weight, lighting direction, palette and background depth throughout all scenes and render segments.
+
+Before delivering the MP4, inspect representative frames from every scene and compare recurring characters and props side by side. Never claim visual verification unless frames were actually inspected.
