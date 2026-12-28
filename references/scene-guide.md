@@ -93,3 +93,17 @@ ITEMS.kite = (o, t) => poly([[0, -70], [40, -20], [0, 40], [-40, -20]], '#e0566a
 `v` = visible area (`v.l v.r v.t v.b`), always paint all of it because 16:9 is wider. `q` = look, time and seed. Helpers are in `engine/draw.js`
 (`box oval poly stroke curve shape at glow words light dark mix`) and at the top of `engine/sets.js` (`sky hills floor wall tiles rep windowAt doorAt house`). Wall and ground line is `-HZ`.
 Set `outdoors: true` in a row that uses your own outdoor set.
+
+
+## Scale and continuity — required
+
+Read `references/character-scale-guide.md` before composing scenes with recurring characters, animals, plants or props.
+
+- Treat adult height (500 world units) as the fixed ruler for every scene and render segment.
+- For custom animals/objects in extra.js, define drawing bounds and baseline once; reuse them. Keep overall height and body proportions stable across poses.
+- Give each recurring custom asset one stable name and canonical drawing function. Do not redraw the same rabbit or fox with different dimensions in separate scene snippets.
+- Use `s` only for intentional uniform scaling. Do not change both asset dimensions and `s`.
+- Keep paws on the same ground baseline. Root grass at the floor; it must not look like trees or cover the rabbit unless a deliberate foreground shot requires it.
+- Camera `z` changes affect the whole scene, not individual character sizes. Use camera movement for close-ups.
+- Use depth position for distant assets and restore canonical scale when they return to the foreground.
+- Add scale comments for custom assets, e.g. `// rabbit: 175 units; fox: 265 units; grass: 75 units`.
