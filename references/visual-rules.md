@@ -35,3 +35,17 @@ Check these on the boards before rendering.
 **Sound**
 - The voice is always the loudest. A few small sounds on real actions, none as decoration.
 - Change the music mood only at a real turn: 2–4 parts in a five-minute story.
+
+## Scale, character identity and composition — strict pass/fail checks
+
+- Establish a scale sheet before the first storyboard. Reuse it for the full video.
+- Keep recurring character height, head-to-body ratio, ear length, muzzle shape, limb length, tail size, markings and colours identical between scenes and render segments.
+- Keep recurring props and environmental objects at fixed world dimensions. The same tree, bush, grass patch, rock or den must not randomly grow or shrink.
+- For this story's animal style, use the reference ratios in `character-scale-guide.md`: the fox is clearly larger than the rabbit (about 1.4–1.6× its height); grass is much shorter than either animal and must remain rooted to the ground. Do not let grass reach the rabbit's head unless the story explicitly places the rabbit in unusually tall grass.
+- Keep the same floor/ground baseline and consistent depth. No floating paws, buried feet, stretched bodies or characters that change size between adjacent frames.
+- Keep camera zoom uniform across every visible object. Never compensate for a bad composition by changing one character's scale.
+- Stage the rabbit and fox with enough negative space that their silhouettes are readable. Do not let grass, bushes or foreground leaves obscure faces or the key action.
+- Use a wide establishing shot to establish the size relationship, then medium/close shots for emotion. When cutting back to a wide shot, restore the same proportions and positions.
+- Check the opening, middle, ending and every scene transition. Compare the same character/prop in multiple boards side by side.
+- **Reject the storyboard** if any recurring asset changes scale, shape, colour or identity without an explicit story reason. Correct the source scene definitions and regenerate boards before rendering.
+
