@@ -35,3 +35,17 @@ Check these on the boards before rendering.
 **Sound**
 - The voice is always the loudest. A few small sounds on real actions, none as decoration.
 - Change the music mood only at a real turn: 2–4 parts in a five-minute story.
+
+
+## Scale, character identity and composition — strict pass/fail
+
+- Establish one scale sheet before the first storyboard and reuse it for the entire video.
+- Keep recurring character height, head/body ratio, ear length, muzzle, limbs, tail, markings and colours identical between scenes and render segments.
+- Keep recurring props and environmental objects at fixed world dimensions. A tree, bush, grass patch, rock or den must not randomly grow or shrink.
+- For fox-and-rabbit stories, use the scale guide: fox about 1.4–1.6× rabbit height; ordinary grass much shorter than either animal and rooted to the ground.
+- Keep the same ground baseline and depth. No floating paws, buried feet, stretched bodies or scale popping.
+- Camera zoom must affect the whole composition uniformly.
+- Leave enough negative space to read silhouettes. Foreground grass/leaves must not obscure faces or key action.
+- Establish scale in a wide shot, use medium/close shots for emotion, then restore the same proportions in wide shots.
+- Compare opening, middle, ending and transition boards side by side.
+- Reject the storyboard if a recurring asset changes scale, shape, colour or identity without an explicit story reason. Correct the scene definitions and regenerate before rendering.
