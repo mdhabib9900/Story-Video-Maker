@@ -60,3 +60,36 @@ Update the project files locally (lightweight text edits only), ZIP the project 
 - Do not ask the user to create a GitHub token or paste credentials into the notebook.
 - Do not save names, page names, passwords or keys except the watermark they explicitly requested.
 - Tell the user honestly what is done, what was not checked and what went wrong.
+
+## Visual quality gate — mandatory before every render
+
+Read `references/character-scale-guide.md` together with the scene guide and visual rules before writing or changing `story.js`. The scale guide is the project's visual continuity bible.
+
+Before rendering, create a compact **visual bible** in the project notes (or at the top of `story.js` as comments): character silhouettes, exact relative heights, body proportions, colours, recurring prop dimensions, ground line, and camera framing. Keep it consistent from the first scene to the last.
+
+### Character and object scale consistency
+- Use one fixed world scale for the entire story. Never resize a rabbit, fox, tree, grass patch, house, or recurring prop just to make a single frame look fuller.
+- Use the scale guide's reference heights. Set the size once when an asset first appears; reuse the same `s` and design in every later row unless the story explicitly shows a believable change of distance or perspective.
+- A camera zoom changes the whole scene uniformly. It must not change the fox-to-rabbit ratio or make grass suddenly taller.
+- Keep feet/paws on the same ground plane. Objects behind the characters may be smaller only because they are farther away, and their depth position must make that clear.
+- Do not use a large foreground grass clump to hide inconsistent character proportions. Grass is environmental detail, not a competing main character.
+
+### Storyboard approval is a real quality-control stage
+Generate and inspect storyboard frames from the beginning, middle, ending, and every scene transition. Reject and revise any board with:
+- character size drift, changed face/body silhouette, changed fur/markings or colours;
+- grass, trees, rocks, doors or other props at inconsistent scale;
+- floating feet, buried bodies, clipping, accidental duplicates or overlapping faces;
+- a camera crop that cuts off an important character or action;
+- a scene that does not visually show the narrated action.
+
+Do not render an unapproved storyboard just to save time. Fix the scene definitions first, regenerate the affected boards, then render.
+
+### Animation quality
+Use readable key poses and deliberate movement: anticipation, action, and settle. Keep the character's body proportions stable between poses. Prefer a few clean, visible actions over constant random movement. Every movement must have a clear start and end position; avoid sliding, jitter, sudden scale popping, and teleporting unless the story calls for it.
+
+### Preserve the established look
+Use the same clean 2D cartoon language throughout: consistent outline weight, shape language, light direction, colour palette, texture density, and background depth. Do not mix realistic assets with flat cartoon characters. Do not change art style between rows or render segments.
+
+### Final visual QA
+Before delivering MP4, inspect representative frames from every scene and compare recurring characters/props side by side. Confirm the scale ratios in the scale guide, continuity of appearance, clear staging, and that the action reads without relying on subtitles. If any check fails, revise and rerender the affected section. Never describe a video as visually verified unless the frames were actually inspected.
+
