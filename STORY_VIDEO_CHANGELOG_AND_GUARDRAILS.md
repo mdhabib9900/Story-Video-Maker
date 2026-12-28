@@ -148,3 +148,11 @@ Status: **SOURCE CHANGES COMMITTED / EXECUTION UNVERIFIED**. GitHub Actions were
 
 - `tools/video.py` — doctor now explicitly directs Windows 7 users to Node.js 12.22.x and limits standalone Node.js 16 to supported operating systems. Commit: `7a24ea1e4057449046db3ded6ec50b8c56db8fbb`.
 - Source-level inspection confirmed the updated helper arguments and skill instructions are consistent. GitHub Actions were not run; Python execution and a real laptop render remain unverified.
+
+
+## Visual scale and continuity upgrade — 2026-12-28
+
+- Added `references/character-scale-guide.md` with fixed world-unit proportions for rabbit, fox, grass, trees and recurring props.
+- Updated `SKILL.md`, `references/scene-guide.md` and `references/visual-rules.md` with mandatory visual-bible, reusable-asset, consistent-baseline, uniform-camera-zoom and storyboard pass/fail requirements.
+- Preserved this branch's opt-in local NexAgentAI BrowserWindow rendering architecture, Windows 7 helper compatibility and Node.js 12.22.x helper support. No Colab/cloud rendering instructions were imported.
+- Status: source changes committed; actual MP4 visual comparison and Windows 7 runtime rendering remain unverified.
